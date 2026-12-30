@@ -1,5 +1,5 @@
 import {defineArrayMember,defineField,defineType} from 'sanity';
-import {initialDocument,kinds,safeUrl} from '../config';
+import {initialDocument,aboutSeed,kinds,safeUrl} from '../config';
 import {ColorInput} from './ColorInput';
 const toggle=(name:string,title:string,initialValue=true,description?:string,fieldset='permissions')=>defineField({name,title,type:'boolean',initialValue,description,fieldset});
 const numberField=(name:string,title:string,initialValue:number,min:number,max:number,fieldset='style')=>defineField({name,title,type:'number',initialValue,fieldset,validation:r=>r.required().min(min).max(max)});
@@ -41,14 +41,36 @@ export const akrolisLayer=defineType({
  ],
  preview:{select:{title:'name',group:'group',kind:'kind',enabled:'enabled',downloadable:'downloadable'},prepare({title,group,kind,enabled,downloadable}){return {title:title||'Shtresë e re',subtitle:[enabled===false?'Joaktive':'Aktive',group,kind,downloadable?'Eksport ✓':'Pa eksport'].filter(Boolean).join(' · ')}}}
 });
+const aboutText=(name:string,title:string,required=false,max=200)=>defineField({name,title,type:'string',validation:r=>required?r.required().max(max):r.max(max)});
+const aboutLong=(name:string,title:string,required=false,max=5000)=>defineField({name,title,type:'text',rows:4,validation:r=>required?r.required().max(max):r.max(max)});
+const aboutLink=()=>defineField({name:'url',title:'Lidhja (HTTPS, opsionale)',type:'url',validation:r=>r.custom(v=>!v||safeUrl(v)||'Vendos një URL HTTPS të vlefshme.')});
+const aboutLogo=(required=false)=>defineField({name:'logo',title:'Logo / imazh',type:'image',options:{hotspot:false},validation:r=>required?r.required():r});
 export const akrolisSettings=defineType({
  name:'akrolisSettings',title:'Akrolis 3D',type:'document',
  initialValue:initialDocument,
- groups:[{name:'layers',title:'Shtresat',default:true},{name:'content',title:'Tekstet'},{name:'tools',title:'Harta dhe veglat'}],
+ groups:[{name:'layers',title:'Shtresat',default:true},{name:'content',title:'Tekstet'},{name:'about',title:'Rreth Akrolis'},{name:'tools',title:'Harta dhe veglat'}],
  fields:[
   defineField({name:'layers',title:'Menaxho shtresat',type:'array',group:'layers',description:'Shto, hiq, dubliko dhe tërhiq shtresat për të ndryshuar renditjen. Publiko për t’i shfaqur në WebGIS. Maksimumi 100.',of:[defineArrayMember({type:'akrolisLayer'})],validation:r=>r.max(100)}),
   ...([{name:'title',title:'Titulli kryesor'},{name:'subtitle',title:'Nëntitulli'},{name:'projectTitle',title:'Titulli i projektit'},{name:'projectSubtitle',title:'Nëntitulli i projektit'}].map(({name,title})=>defineField({name,title,type:'string',group:'content',validation:r=>r.required().max(200)}))),
-  defineField({name:'description',title:'Informacion për aplikacionin',type:'text',group:'content',validation:r=>r.max(5000)}),
+  defineField({name:'showAbout',title:'Shfaq butonin e informacionit në hartë',type:'boolean',group:'about',initialValue:true}),
+  defineField({name:'aboutTitle',title:'Titulli i dritares',type:'string',group:'about',initialValue:aboutSeed.aboutTitle,validation:r=>r.required().max(200)}),
+  defineField({name:'description',title:'Përshkrimi i projektit',type:'text',group:'about',rows:4,validation:r=>r.max(5000)}),
+  defineField({name:'aboutSections',title:'Seksionet e informacionit teknik',description:'Ndrysho titullin dhe tekstin e çdo seksioni, shto të reja, fshi ose tërhiq për renditje. Burimet, CRS, DEM dhe hartat bazë janë të paraplotësuara.',type:'array',group:'about',initialValue:aboutSeed.aboutSections,validation:r=>r.max(30),of:[
+   defineArrayMember({name:'akrolisAboutSection',title:'Seksion informacioni',type:'object',fields:[aboutText('title','Titulli i seksionit',true),aboutLong('body','Përmbajtja',true)],preview:{select:{title:'title',subtitle:'body'}}})
+  ]}),
+  defineField({name:'aboutAuthors',title:'Autorët dhe kontribuesit',type:'array',group:'about',description:'Emri, roli, institucioni dhe lidhja e secilit autor. Nuk shfaqet në hartë nëse lihet bosh.',validation:r=>r.max(30),of:[
+   defineArrayMember({name:'akrolisAboutAuthor',title:'Autor / kontribues',type:'object',fields:[aboutText('name','Emri dhe mbiemri',true),aboutText('role','Roli / titulli'),aboutText('affiliation','Institucioni'),aboutLink()],preview:{select:{title:'name',subtitle:'role'}}})
+  ]}),
+  defineField({name:'aboutInstitutions',title:'Institucionet dhe partnerët',type:'array',group:'about',description:'Shto institucionin, përshkrimin, faqen zyrtare dhe logon nëse ke të drejtë ta përdorësh.',validation:r=>r.max(30),of:[
+   defineArrayMember({name:'akrolisAboutInstitution',title:'Institucion / partner',type:'object',fields:[aboutText('name','Emri i institucionit',true),aboutLong('description','Roli / përshkrimi',false,2000),aboutLink(),aboutLogo(),aboutText('alt','Teksti alternativ i logos')],preview:{select:{title:'name',media:'logo'}}})
+  ]}),
+  defineField({name:'aboutLogos',title:'Logot shtesë',type:'array',group:'about',description:'Ngarko logo me të drejta përdorimi. Mund të shtosh një lidhje për secilën logo.',validation:r=>r.max(30),of:[
+   defineArrayMember({name:'akrolisAboutLogo',title:'Logo',type:'object',fields:[aboutText('name','Emri / etiketa e logos',true),aboutLogo(true),aboutText('alt','Teksti alternativ',true),aboutLink()],preview:{select:{title:'name',media:'logo'}}})
+  ]}),
+  defineField({name:'aboutReferences',title:'Referencat dhe lidhjet',type:'array',group:'about',validation:r=>r.max(30),of:[
+   defineArrayMember({name:'akrolisAboutReference',title:'Referencë',type:'object',fields:[aboutText('title','Titulli i referencës',true),aboutLong('description','Përshkrimi / citimi',false,2000),aboutLink()],preview:{select:{title:'title',subtitle:'url'}}})
+  ]}),
+  defineField({name:'aboutCopyright',title:'Të drejtat e autorit, licenca dhe atribuimi',type:'text',group:'about',description:'Shkruaj informacionin e saktë mbi autorësinë, licencat dhe kushtet e përdorimit.',rows:4,validation:r=>r.max(5000)}),
   defineField({name:'base',title:'Harta bazë fillestare',type:'string',group:'tools',options:{list:[{title:'Reliev DEM',value:'relief'},{title:'Satelitore',value:'satellite'},{title:'OpenStreetMap',value:'street'},{title:'Topografike',value:'topo'},{title:'Pa hartë bazë',value:'blank'}]}}),
   ...[['start3d','Hap në 3D',false],['show3d','Lejo 3D',true],['showLegend','Shfaq legjendën',true],['showMeasure','Lejo matjet',true],['showIdentify','Lejo identifikimin',true],['showTable','Lejo tabelat',true],['showBasemap','Lejo ndryshimin e hartës bazë',true],['showExport','Lejo eksportet në aplikacion',true]].map(([name,title,value])=>defineField({name:String(name),title:String(title),type:'boolean',group:'tools',initialValue:Boolean(value)})),
  ],

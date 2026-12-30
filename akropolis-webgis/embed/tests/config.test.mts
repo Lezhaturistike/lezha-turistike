@@ -24,3 +24,19 @@ test('Multi-geometri dhe kufij WGS84',()=>{
  assert.ok(!isValidData(wrap({type:'Point',coordinates:[350000,4200000]}),'Point'));
  assert.ok(!isValidData(wrap({type:'Polygon',coordinates:[[[19,41],[20,41],[20,42],[19,42]]]}),'Polygon'));
 });
+test('Rreth Akrolis ruan informacionin fillestar dhe përshkrimin ekzistues',()=>{
+ const s=normalize({description:'Përshkrimi i ruajtur',layers:initialDocument.layers});
+ assert.equal(s.description,'Përshkrimi i ruajtur');
+ assert.equal(s.aboutTitle,'Rreth Akrolis');
+ assert.equal(s.aboutSections.length,4);
+ assert.equal(s.layers.length,8);
+});
+test('Rreth Akrolis lejon editim, renditje, fshirje, logo dhe lidhje të sigurta',()=>{
+ const s=normalize({...initialDocument,aboutTitle:'Informacion i ri',showAbout:false,description:'',aboutSections:[{_key:'b',title:'Seksioni II',body:'B'},{_key:'a',title:'Seksioni I',body:'A'}],aboutAuthors:[{_key:'a',name:'Autor test',role:'GIS',url:'javascript:alert(1)'}],aboutInstitutions:[{_key:'i',name:'Institucion test',logoUrl:'https://cdn.sanity.io/images/ko1ud3ml/production/test.png'}],aboutLogos:[{_key:'bad',logoUrl:'https://example.org/test.png'},{_key:'good',name:'Test',logoUrl:'https://cdn.sanity.io/images/ko1ud3ml/production/logo.png'}],aboutReferences:[{_key:'r',title:'Referencë',url:'https://example.org'}],aboutCopyright:'Licencë test'});
+ assert.equal(s.aboutTitle,'Informacion i ri');assert.equal(s.showAbout,false);assert.equal(s.description,'');
+ assert.deepEqual(s.aboutSections.map(x=>x.title),['Seksioni II','Seksioni I']);
+ assert.equal(s.aboutAuthors[0].url,undefined);assert.ok(s.aboutInstitutions[0].logoUrl);
+ assert.equal(s.aboutLogos.length,1);assert.equal(s.aboutReferences[0].url,'https://example.org');assert.equal(s.aboutCopyright,'Licencë test');
+ assert.equal(normalize({...initialDocument,aboutSections:[]}).aboutSections.length,0);
+ assert.equal(normalize({...initialDocument,aboutSections:null}).aboutSections.length,0);
+});
