@@ -38,7 +38,7 @@ export const akrolisLayer=defineType({
   toggle('visible','E dukshme në hapje'),
   toggle('legend','Shfaq në legjendë'),
   toggle('identify','Lejo identifikimin'),
-  toggle('showTable','Shfaq tabelën e atributeve',true,'Fike për të hequr tabelën vetëm për këtë shtresë.','attributes'),
+  toggle('showTable','Shfaq tabelën e atributeve',true,'Fike për të fshehur tabelën dhe fushat atributive në identifikim për këtë shtresë. Matjet e llogaritura menaxhohen veçmas.','attributes'),
   defineField({name:'tableFieldMode',title:'Fushat në tabelë',type:'string',fieldset:'attributes',initialValue:'all',options:{layout:'radio',list:[{title:'Automatik – përfshi edhe fushat e reja',value:'all'},{title:'Vetëm fushat e zgjedhura',value:'selected'}]},description:'Në të dyja mënyrat respektohen kutitë e zgjedhura për fushat e konfiguruara.'}),
   defineField({name:'popupFieldMode',title:'Fushat në identifikimin e objektit',type:'string',fieldset:'attributes',initialValue:'all',options:{layout:'radio',list:[{title:'Automatik – përfshi edhe fushat e reja',value:'all'},{title:'Vetëm fushat e zgjedhura',value:'selected'}]}}),
   defineField({name:'attributeFields',title:'Konfiguro fushat dhe renditjen',type:'array',fieldset:'attributes',description:'Lexo automatikisht fushat nga burimi ose shto një fushë me emrin origjinal. Ndrysho etiketën, shfaqjen në tabelë/identifikim dhe tërhiq elementet për renditje. Nuk ndryshon atributet ose eksportin GeoJSON.',components:{input:AttributeFieldsInput},validation:r=>r.max(300).custom(items=>{const names=(items??[]).map(i=>(i as {name?:string}).name).filter(Boolean);return new Set(names).size===names.length||'Mos e përsërit të njëjtën fushë.';}),of:[
@@ -92,7 +92,7 @@ export const akrolisSettings=defineType({
   ]}),
   defineField({name:'aboutCopyright',title:'Të drejtat e autorit, licenca dhe atribuimi',type:'text',group:'about',description:'Shkruaj informacionin e saktë mbi autorësinë, licencat dhe kushtet e përdorimit.',rows:4,validation:r=>r.max(5000)}),
   defineField({name:'base',title:'Harta bazë fillestare',type:'string',group:'tools',options:{list:[{title:'Reliev DEM',value:'relief'},{title:'Satelitore',value:'satellite'},{title:'OpenStreetMap',value:'street'},{title:'Topografike',value:'topo'},{title:'Pa hartë bazë',value:'blank'}]}}),
-  ...[['start3d','Hap në 3D',false],['show3d','Lejo 3D',true],['showLegend','Shfaq legjendën',true],['showMeasure','Lejo matjet',true],['showIdentify','Lejo identifikimin',true],['showTable','Lejo tabelat',true],['showBasemap','Lejo ndryshimin e hartës bazë',true],['showExport','Lejo eksportet në aplikacion',true]].map(([name,title,value])=>defineField({name:String(name),title:String(title),type:'boolean',group:'tools',initialValue:Boolean(value)})),
+  ...[['start3d','Hap në 3D',false],['show3d','Lejo 3D',true],['showLegend','Shfaq legjendën',true],['showMeasure','Lejo matjet',true],['showIdentify','Lejo identifikimin',true],['showTable','Lejo tabelat dhe atributet në identifikim',true],['showBasemap','Lejo ndryshimin e hartës bazë',true],['showExport','Lejo eksportet në aplikacion',true]].map(([name,title,value])=>defineField({name:String(name),title:String(title),type:'boolean',group:'tools',initialValue:Boolean(value)})),
  ],
  preview:{prepare:()=>({title:'Konfigurimi i Akrolis 3D'})}
 });
