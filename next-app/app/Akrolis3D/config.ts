@@ -66,7 +66,8 @@ export function discoverAttributeNames(features:readonly {properties?:unknown}[]
  }
  return [...names];
 }
-export function attributeColumns(layer:Pick<LayerDef,'attributeFields'|'tableFieldMode'|'popupFieldMode'>,features:readonly {properties?:unknown}[],surface:'table'|'popup'):AttributeField[]{
+export function attributeColumns(layer:Pick<LayerDef,'attributeFields'|'tableFieldMode'|'popupFieldMode'|'showTable'>,features:readonly {properties?:unknown}[],surface:'table'|'popup',showTables=true):AttributeField[]{
+ if(!showTables||!layer.showTable)return [];
  const names=discoverAttributeNames(features),actual=new Set(names),configured=new Set(layer.attributeFields.map(f=>f.name));
  const fields=layer.attributeFields.filter(f=>actual.has(f.name)&&(surface==='table'?f.inTable:f.inPopup));
  const mode=surface==='table'?layer.tableFieldMode:layer.popupFieldMode;

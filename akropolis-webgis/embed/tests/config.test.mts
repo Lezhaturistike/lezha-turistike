@@ -66,3 +66,21 @@ test('Lartësitë nga fushat e poligoneve: vlera reale, 0, mungesë dhe fallback
  for(const [value,expected] of [[0,0],['2,75',2.75],['4.5',4.5],[null,null],['',null],[-3,null],[false,null],['abc',null],[Infinity,null]])assert.equal(attributeHeight({'3D':value},'3D'),expected as number|null);
  assert.equal(attributeHeight({},'3D'),null);assert.equal(attributeHeight(props,''),null);
 });
+
+test('Tabela e çaktivizuar fsheh atributet edhe në identifikim',async()=>{
+ const {attributeColumns}=await import('../../../next-app/app/Akrolis3D/config.ts');
+ const l=normalize(null).layers[0],f=[{properties:{FID:1,Name:'Mur'}}];
+ assert.equal(attributeColumns(l,f,'popup').length,2);
+ assert.deepEqual(attributeColumns({...l,showTable:false},f,'popup'),[]);
+ assert.deepEqual(attributeColumns(l,f,'popup',false),[]);
+ assert.deepEqual(attributeColumns({...l,showTable:false},f,'table'),[]);
+});
+test('Pamja 3D zëvendëson vetëm strukturat me modele të dukshme',async()=>{
+ const {presentationMode}=await import('../lib/presentation');
+ for(const args of [[false,true,true,true,true],[true,false,true,true,true],[true,true,false,false,false],[true,true,true,false,true]] as const){
+  assert.deepEqual(presentationMode(...args),{flat:1,volume:false});
+ }
+ assert.deepEqual(presentationMode(true,true,false,false,true),{flat:0,volume:true});
+ assert.deepEqual(presentationMode(true,true,true,true,true),{flat:0,volume:false});
+ assert.deepEqual(presentationMode(true,true,true,true,false),{flat:0,volume:false});
+});

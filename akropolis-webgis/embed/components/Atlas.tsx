@@ -7,7 +7,8 @@ import proj4 from 'proj4';
 import {Layers,Map,LocateFixed,Plus,Minus,Compass,MousePointer2,Ruler,Square,Download,RefreshCw,PanelLeftClose,PanelLeftOpen,Table2,Info,X,ChevronDown,ChevronRight,Eye,EyeOff,Mountain,Satellite,Globe,Check,Undo2,Menu,Landmark,MapPin,AlertCircle,Box,RotateCcw,ChartNoAxesCombined} from 'lucide-react';
 import Profile from './Profile';
 import {applyArtwork,imageId,lineDash} from '../lib/symbology';
-import {installModels} from '../lib/models3d';
+import {installModels,type ModelCoverage} from '../lib/models3d';
+import {presentationMode} from '../lib/presentation';
 import {compatibleModel,type Placement} from '../../../next-app/app/Akrolis3D/advanced';
 import AboutDialog from './AboutDialog';
 import {attributeColumns,attributeValue,attributeHeight} from '../../../next-app/app/Akrolis3D/config';
@@ -41,6 +42,7 @@ function towerModel(fc:LayerData,radius:number):LayerData{
 function saveJson(name:string,data:unknown){const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/geo+json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 export default function Atlas(){
  const host=useRef<HTMLDivElement>(null),map=useRef<GLMap|null>(null),rendered=useRef<string[]>([]);
+ const [coverage,setCoverage]=useState<ModelCoverage>({layers:[],placements:[]});
  const [modelStatus,setModelStatus]=useState(''),[artError,setArtError]=useState(false),[picked,setPicked]=useState<Placement|null>(null);
  const [settings,setSettings]=useState<Settings|null>(null),[configError,setConfigError]=useState('');
  const layers=settings?.layers??[];const groups=Array.from(new Set(layers.map(l=>l.group)));
@@ -115,9 +117,10 @@ export default function Atlas(){
   for(const id of ['selection-outline','selection-point','measure-area','measure-line','measure-point'])if(m.getLayer(id))m.moveLayer(id);
  return()=>{active=false;};
  },[data,ready,settings]);
- useEffect(()=>{const m=map.current;if(!m||!ready)return;for(const l of layers){for(const type of ['fill','line','point','volume','icon','lineicon']){const id=l.id+'-'+type;if(!m.getLayer(id))continue;m.setLayoutProperty(id,'visibility',visible[l.id]&&(type!=='volume'||view3d&&models&&!compatibleModel(l.kind,settings?.modelLibrary.find(t=>t.key===l.advanced.modelKey)))?'visible':'none');const a=opacity[l.id]/100;if(type==='volume'){m.setPaintProperty(id,'fill-extrusion-opacity',a*.9);const fallback=l.height*(isPoint(l)?towerHeight/6:wallHeight/4);m.setPaintProperty(id,'fill-extrusion-height',isPoly(l)&&l.heightField?['number',['get','__akrolis_render_height'],fallback]:fallback);}if(type==='fill')m.setPaintProperty(id,'fill-opacity',a*(l.fillOpacity/100));if(type==='line')m.setPaintProperty(id,'line-opacity',a);if(type==='point'){const b=m.getLayer(l.id+'-icon')?0:a;m.setPaintProperty(id,'circle-opacity',b);m.setPaintProperty(id,'circle-stroke-opacity',b);}if(type==='icon'||type==='lineicon')m.setPaintProperty(id,'icon-opacity',a);}}},[visible,opacity,ready,data,settings,view3d,models,wallHeight,towerHeight]);
+ useEffect(()=>{const m=map.current;if(!m||!ready)return;for(const l of layers){const model=compatibleModel(l.kind,settings?.modelLibrary.find(t=>t.key===l.advanced.modelKey));const presentation=presentationMode(view3d,models,model,coverage.layers.includes(l.id),!!m.getLayer(l.id+'-volume'));for(const type of ['fill','line','point','volume','icon','lineicon']){const id=l.id+'-'+type;if(!m.getLayer(id))continue;m.setLayoutProperty(id,'visibility',visible[l.id]&&(type!=='volume'||presentation.volume)?'visible':'none');const a=opacity[l.id]/100;const flat=a*presentation.flat;if(type==='volume'){m.setPaintProperty(id,'fill-extrusion-opacity',a*.9);const fallback=l.height*(isPoint(l)?towerHeight/6:wallHeight/4);m.setPaintProperty(id,'fill-extrusion-height',isPoly(l)&&l.heightField?['number',['get','__akrolis_render_height'],fallback]:fallback);}if(type==='fill')m.setPaintProperty(id,'fill-opacity',flat*(l.fillOpacity/100));if(type==='line')m.setPaintProperty(id,'line-opacity',flat);if(type==='point'){const b=m.getLayer(l.id+'-icon')?0:flat;m.setPaintProperty(id,'circle-opacity',b);m.setPaintProperty(id,'circle-stroke-opacity',b);}if(type==='icon'||type==='lineicon')m.setPaintProperty(id,'icon-opacity',flat);}}
+ const placementOpacity=view3d&&models&&coverage.placements.length?['case',['in',['get','key'],['literal',coverage.placements]],0,1]:1;if(m.getLayer('akrolis-placement-points')){m.setPaintProperty('akrolis-placement-points','circle-opacity',placementOpacity);m.setPaintProperty('akrolis-placement-points','circle-stroke-opacity',placementOpacity);}},[visible,opacity,ready,data,settings,view3d,models,wallHeight,towerHeight,coverage]);
  useEffect(()=>{const m=map.current;if(!m||!ready||!settings)return;const src=m.getSource('akrolis-placements') as GeoJSONSource|undefined;src?.setData(featureCollection(settings.placements.filter(p=>p.enabled&&(view3d?p.show3d&&models:p.show2d)).map(p=>point([p.longitude,p.latitude],{key:p.key}))));},[settings,ready,view3d,models,data]);
- useEffect(()=>{const m=map.current;if(!m||!ready||!settings||!view3d||!models){setModelStatus('');return;}if(!settings.placements.length&&!layers.some(l=>l.advanced.modelKey))return;try{return installModels(m,settings,data,visible,opacity,exaggeration,setModelStatus);}catch{setModelStatus('Modelet 3D nuk u inicializuan.');}},[settings,data,visible,opacity,ready,view3d,models,exaggeration]);
+ useEffect(()=>{setCoverage({layers:[],placements:[]});const m=map.current;if(!m||!ready||!settings||!view3d||!models){setModelStatus('');return;}if(!settings.placements.length&&!layers.some(l=>l.advanced.modelKey))return;try{return installModels(m,settings,data,visible,opacity,exaggeration,setModelStatus,setCoverage);}catch{setModelStatus('Modelet 3D nuk u inicializuan.');}},[settings,data,visible,opacity,ready,view3d,models,exaggeration]);
  useEffect(()=>{const m=map.current;if(!m||!ready)return;setTileError(false);for(const b of ['satellite','street','topo','relief'])m.setLayoutProperty('base-'+b,'visibility',base===b?'visible':'none');},[base,ready]);
  useEffect(()=>{if(map.current&&ready){const src=map.current.getSource('selection') as GeoJSONSource|undefined;src?.setData(selection&&visible[selection.layer.id]?featureCollection([selection.feature]):empty);}},[selection,ready,visible,data]);
  useEffect(()=>{const m=map.current;if(!m||!ready)return;m.getCanvas().style.cursor=mode==='identify'?'default':'crosshair';const features:Feature<Geometry>[]=vertices.map(v=>point(v));if(vertices.length>1)features.push(lineString(vertices));if(mode==='area'&&vertices.length>=3)features.push(polygon([[...vertices,vertices[0]]]));(m.getSource('measure') as GeoJSONSource|undefined)?.setData(featureCollection(features));},[vertices,mode,ready,data]);
@@ -135,7 +138,7 @@ export default function Atlas(){
  const tableLayer=settings?.showTable?layers.find(l=>l.id===table&&l.showTable):undefined;
  const tableFeatures=table?data[table]?.data.features??[]:[];
  const fields=tableLayer?attributeColumns(tableLayer,tableFeatures,'table'):[];
- const popupFields=selection?attributeColumns(selection.layer,data[selection.layer.id]?.data.features??[selection.feature],'popup'):[];
+ const popupFields=selection?attributeColumns(selection.layer,data[selection.layer.id]?.data.features??[selection.feature],'popup',settings?.showTable===true):[];
  const tableHasColumns=!!tableLayer&&(tableLayer.showRowNumber||tableLayer.showGeometryColumn||fields.length>0);
  const projected=proj4('EPSG:4326','+proj=utm +zone=34 +datum=WGS84 +units=m +no_defs',coords);
  return <div className="atlas">
