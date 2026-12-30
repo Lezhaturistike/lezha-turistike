@@ -28,3 +28,4 @@
 .about-logo-grid small{color:#bacbd5;overflow-wrap:anywhere}
 .about-dialog>.wide-button{margin-top:12px}
 @media(max-width:480px){.about-dialog{padding:15px;max-height:calc(100dvh - 20px)}.about-logo{max-width:96px;height:60px}.about-logo-link{max-width:96px}.about-logo-grid>div{width:96px}}
+.table-empty{padding:18px;color:#bacbd5;margin:0}

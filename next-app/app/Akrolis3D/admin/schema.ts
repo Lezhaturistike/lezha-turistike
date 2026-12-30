@@ -1,16 +1,18 @@
 import {defineArrayMember,defineField,defineType} from 'sanity';
 import {initialDocument,aboutSeed,kinds,safeUrl} from '../config';
 import {ColorInput} from './ColorInput';
+import {AttributeFieldsInput} from './AttributeFieldsInput';
 const toggle=(name:string,title:string,initialValue=true,description?:string,fieldset='permissions')=>defineField({name,title,type:'boolean',initialValue,description,fieldset});
 const numberField=(name:string,title:string,initialValue:number,min:number,max:number,fieldset='style')=>defineField({name,title,type:'number',initialValue,fieldset,validation:r=>r.required().min(min).max(max)});
 export const akrolisLayer=defineType({
  name:'akrolisLayer',title:'Shtresë GIS',type:'object',
- initialValue:{group:'Strukturat',kind:'Polygon',sourceType:'url',enabled:true,color:'#65e3c0',opacity:100,fillOpacity:48,width:3,radius:7,pointStrokeWidth:2,dashed:false,visible:true,legend:true,identify:true,showTable:true,downloadable:false,extrude:false,height:4,modelRadius:3},
+ initialValue:{group:'Strukturat',kind:'Polygon',sourceType:'url',enabled:true,color:'#65e3c0',opacity:100,fillOpacity:48,width:3,radius:7,pointStrokeWidth:2,dashed:false,visible:true,legend:true,identify:true,showTable:true,tableFieldMode:'all',popupFieldMode:'all',attributeFields:[],showRowNumber:true,showGeometryColumn:true,showPopupMetrics:true,downloadable:false,extrude:false,height:4,modelRadius:3},
  fieldsets:[
   {name:'basic',title:'Emri dhe klasifikimi',options:{collapsible:true,collapsed:false}},
   {name:'source',title:'Burimi i të dhënave',options:{collapsible:true,collapsed:false}},
   {name:'style',title:'Simbologjia dhe ngjyrat',options:{collapsible:true,collapsed:false}},
   {name:'permissions',title:'Dukshmëria dhe lejet e përdorimit',options:{collapsible:true,collapsed:false}},
+  {name:'attributes',title:'Tabela e atributeve dhe identifikimi',options:{collapsible:true,collapsed:false}},
   {name:'model',title:'Modeli 3D (ilustrues)',options:{collapsible:true,collapsed:true}}
  ],
  fields:[
@@ -33,7 +35,20 @@ export const akrolisLayer=defineType({
   toggle('visible','E dukshme në hapje'),
   toggle('legend','Shfaq në legjendë'),
   toggle('identify','Lejo identifikimin'),
-  toggle('showTable','Shfaq tabelën e atributeve'),
+  toggle('showTable','Shfaq tabelën e atributeve',true,'Fike për të hequr tabelën vetëm për këtë shtresë.','attributes'),
+  defineField({name:'tableFieldMode',title:'Fushat në tabelë',type:'string',fieldset:'attributes',initialValue:'all',options:{layout:'radio',list:[{title:'Automatik – përfshi edhe fushat e reja',value:'all'},{title:'Vetëm fushat e zgjedhura',value:'selected'}]},description:'Në të dyja mënyrat respektohen kutitë e zgjedhura për fushat e konfiguruara.'}),
+  defineField({name:'popupFieldMode',title:'Fushat në identifikimin e objektit',type:'string',fieldset:'attributes',initialValue:'all',options:{layout:'radio',list:[{title:'Automatik – përfshi edhe fushat e reja',value:'all'},{title:'Vetëm fushat e zgjedhura',value:'selected'}]}}),
+  defineField({name:'attributeFields',title:'Konfiguro fushat dhe renditjen',type:'array',fieldset:'attributes',description:'Lexo automatikisht fushat nga burimi ose shto një fushë me emrin origjinal. Ndrysho etiketën, shfaqjen në tabelë/identifikim dhe tërhiq elementet për renditje. Nuk ndryshon atributet ose eksportin GeoJSON.',components:{input:AttributeFieldsInput},validation:r=>r.max(300).custom(items=>{const names=(items??[]).map(i=>(i as {name?:string}).name).filter(Boolean);return new Set(names).size===names.length||'Mos e përsërit të njëjtën fushë.';}),of:[
+   defineArrayMember({name:'akrolisAttributeField',type:'object',title:'Fushë atributi',initialValue:{inTable:true,inPopup:true},fields:[
+    defineField({name:'name',title:'Emri origjinal i fushës (saktësisht si në GeoJSON)',type:'string',validation:r=>r.required().max(250).custom(v=>!!v?.trim()||'Vendos emrin e fushës.')}),
+    defineField({name:'label',title:'Emri që shfaqet / alias',type:'string',description:'Bosh = emri origjinal.',validation:r=>r.max(200)}),
+    defineField({name:'inTable',title:'Shfaq në tabelë',type:'boolean',initialValue:true}),
+    defineField({name:'inPopup',title:'Shfaq në identifikimin e objektit',type:'boolean',initialValue:true})
+   ],preview:{select:{title:'name',label:'label',inTable:'inTable',inPopup:'inPopup'},prepare({title,label,inTable,inPopup}){return {title:label||title||'Fushë e re',subtitle:[title,inTable===false?'Pa tabelë':'Tabelë ✓',inPopup===false?'Pa identifikim':'Identifikim ✓'].filter(Boolean).join(' · ')}}}})
+  ]}),
+  toggle('showRowNumber','Shfaq numrin rendor në tabelë',true,undefined,'attributes'),
+  toggle('showGeometryColumn','Shfaq kolonën e llojit të gjeometrisë',true,undefined,'attributes'),
+  toggle('showPopupMetrics','Shfaq matjet e llogaritura në identifikim',true,'Gjatësia, sipërfaqja, perimetri ose koordinatat, sipas gjeometrisë.','attributes'),
   toggle('downloadable','Lejo shkarkimin',false,'Kontrollon butonat e eksportit, jo aksesin te të dhënat publike në rrjet.'),
   toggle('extrude','Volum ilustrues 3D (poligon / pikë)',false,undefined,'model'),
   numberField('height','Lartësia ilustruese 3D (m)',4,0,100,'model'),

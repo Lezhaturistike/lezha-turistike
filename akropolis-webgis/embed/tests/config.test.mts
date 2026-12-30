@@ -40,3 +40,16 @@ test('Rreth Akrolis lejon editim, renditje, fshirje, logo dhe lidhje të sigurta
  assert.equal(normalize({...initialDocument,aboutSections:[]}).aboutSections.length,0);
  assert.equal(normalize({...initialDocument,aboutSections:null}).aboutSections.length,0);
 });
+test('Fushat e atributeve: alias, renditje, leje të pavarura, fusha të reja dhe të dhëna të pandryshuara',async()=>{
+ const {attributeColumns,attributeValue}=await import('../../../next-app/app/Akrolis3D/config.ts');
+ const l=normalize({...initialDocument,layers:[{...initialDocument.layers[0],tableFieldMode:'selected',popupFieldMode:'all',showRowNumber:false,showGeometryColumn:false,showPopupMetrics:false,attributeFields:[{name:'X',label:'Lindja',inTable:true,inPopup:false},{name:'FID',label:'Identifikuesi',inTable:true,inPopup:true},{name:'x',label:'x',inTable:false,inPopup:true},{name:'X',label:'Dublikatë'}]}]}).layers[0];
+ const features=[{properties:{FID:1,X:19,x:42,A:7}},{properties:{Z:10}}];
+ const original=JSON.stringify(features);
+ assert.deepEqual(attributeColumns(l,features,'table').map(f=>[f.name,f.label]),[['X','Lindja'],['FID','Identifikuesi']]);
+ assert.deepEqual(attributeColumns(l,features,'popup').map(f=>f.name),['FID','x','A','Z']);
+ assert.equal(attributeValue(features[0].properties,'X'),19);assert.equal(attributeValue(features[0].properties,'x'),42);assert.equal(attributeValue(features[0].properties,'constructor'),undefined);
+ assert.equal(l.showRowNumber,false);assert.equal(l.showGeometryColumn,false);assert.equal(l.showPopupMetrics,false);
+ assert.equal(JSON.stringify(features),original);
+ assert.deepEqual(attributeColumns({...l,tableFieldMode:'selected',attributeFields:[]},features,'table'),[]);
+ assert.equal(attributeColumns({...l,tableFieldMode:'all',attributeFields:[]},features,'table').length,5);
+});
