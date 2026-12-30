@@ -2,6 +2,7 @@ import {defineArrayMember,defineField,defineType} from 'sanity';
 import {initialDocument,aboutSeed,kinds,safeUrl} from '../config';
 import {ColorInput} from './ColorInput';
 import {advancedLayerField,assetLibraryField,modelLibraryField,placementsField} from './advancedSchema';
+import {HeightFieldInput} from './HeightFieldInput';
 import {AttributeFieldsInput} from './AttributeFieldsInput';
 const toggle=(name:string,title:string,initialValue=true,description?:string,fieldset='permissions')=>defineField({name,title,type:'boolean',initialValue,description,fieldset});
 const numberField=(name:string,title:string,initialValue:number,min:number,max:number,fieldset='style')=>defineField({name,title,type:'number',initialValue,fieldset,validation:r=>r.required().min(min).max(max)});
@@ -15,7 +16,7 @@ export const akrolisLayer=defineType({
   {name:'permissions',title:'Dukshmëria dhe lejet e përdorimit',options:{collapsible:true,collapsed:false}},
   {name:'attributes',title:'Tabela e atributeve dhe identifikimi',options:{collapsible:true,collapsed:false}},
   {name:'advanced',title:'Simbologjia e avancuar 2D / 3D',options:{collapsible:true,collapsed:true}},
-  {name:'model',title:'Modeli 3D (ilustrues)',options:{collapsible:true,collapsed:true}}
+  {name:'model',title:'Modeli 3D dhe lartësia',options:{collapsible:true,collapsed:true}}
  ],
  fields:[
   defineField({name:'name',fieldset:'basic',title:'Emri që shfaqet',type:'string',validation:r=>r.required().max(200)}),
@@ -52,8 +53,9 @@ export const akrolisLayer=defineType({
   toggle('showGeometryColumn','Shfaq kolonën e llojit të gjeometrisë',true,undefined,'attributes'),
   toggle('showPopupMetrics','Shfaq matjet e llogaritura në identifikim',true,'Gjatësia, sipërfaqja, perimetri ose koordinatat, sipas gjeometrisë.','attributes'),
   toggle('downloadable','Lejo shkarkimin',false,'Kontrollon butonat e eksportit, jo aksesin te të dhënat publike në rrjet.'),
-  toggle('extrude','Volum ilustrues 3D (poligon / pikë)',false,undefined,'model'),
-  numberField('height','Lartësia ilustruese 3D (m)',4,0,100,'model'),
+  toggle('extrude','Shfaq volumin 3D (poligon / pikë)',false,undefined,'model'),
+  defineField({name:'heightField',title:'Lartësia 3D nga fusha atributive (m)',type:'string',fieldset:'model',description:'Zgjidh fushën e lartësisë relative në metra (jo kuotën absolute Z). Pa fushë, ose kur vlera mungon, është negative apo jonumerike, përdoret lartësia ilustruese më poshtë. Vlerat e vlefshme nuk shkallëzohen nga kontrolli ilustrues. Për modele nga biblioteka përdor fushën e lartësisë në simbologjinë e avancuar.',hidden:({parent})=>!['Polygon','MultiPolygon'].includes(parent?.kind),components:{input:HeightFieldInput},validation:r=>r.max(250)}),
+  numberField('height','Lartësia ilustruese / rezervë 3D (m)',4,0,100,'model'),
   numberField('modelRadius','Rrezja e volumit të pikës (m)',3,0.5,100,'model'),advancedLayerField,
  ],
  preview:{select:{title:'name',group:'group',kind:'kind',enabled:'enabled',downloadable:'downloadable'},prepare({title,group,kind,enabled,downloadable}){return {title:title||'Shtresë e re',subtitle:[enabled===false?'Joaktive':'Aktive',group,kind,downloadable?'Eksport ✓':'Pa eksport'].filter(Boolean).join(' · ')}}}

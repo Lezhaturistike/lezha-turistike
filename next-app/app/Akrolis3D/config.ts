@@ -2,7 +2,7 @@ import {defaultAdvanced,normalizeAdvanced,normalizeAssets,normalizeModels,normal
 export type Kind = 'Polygon'|'LineString'|'Point'|'MultiPolygon'|'MultiLineString'|'MultiPoint';
 export type AttributeMode='all'|'selected';
 export type AttributeField={name:string;label:string;inTable:boolean;inPopup:boolean};
-export type LayerDef = {advanced:AdvancedStyle;tableFieldMode:AttributeMode;popupFieldMode:AttributeMode;attributeFields:AttributeField[];showRowNumber:boolean;showGeometryColumn:boolean;showPopupMetrics:boolean;id:string;name:string;kind:Kind;color:string;strokeColor:string;pointStrokeWidth:number;modelRadius:number;group:string;url:string;description:string;visible:boolean;opacity:number;downloadable:boolean;identify:boolean;showTable:boolean;legend:boolean;extrude:boolean;height:number;radius:number;width:number;fillOpacity:number;dashed:boolean;snapshotId?:string};
+export type LayerDef = {advanced:AdvancedStyle;tableFieldMode:AttributeMode;popupFieldMode:AttributeMode;attributeFields:AttributeField[];showRowNumber:boolean;showGeometryColumn:boolean;showPopupMetrics:boolean;id:string;name:string;kind:Kind;color:string;strokeColor:string;pointStrokeWidth:number;modelRadius:number;group:string;url:string;description:string;visible:boolean;opacity:number;downloadable:boolean;identify:boolean;showTable:boolean;legend:boolean;extrude:boolean;height:number;heightField:string;radius:number;width:number;fillOpacity:number;dashed:boolean;snapshotId?:string};
 export type AboutSection={key:string;title:string;body:string};
 export type AboutAuthor={key:string;name:string;role:string;affiliation:string;url?:string};
 export type AboutInstitution={key:string;name:string;description:string;url?:string;logoUrl?:string;alt:string};
@@ -19,7 +19,7 @@ const original=[
  ['1ed63275ed27a150b04d','Muri Akrolis · LiDAR','LineString','#65e3c0','Interpretim'],
  ['c1cbf46e42c940d007e1','Kulla Bastion','Point','#70baff','Strukturat'],
 ] as const;
-export const defaultLayers:LayerDef[]=original.map(([id,name,kind,color,group])=>({id,name,kind,color,advanced:defaultAdvanced,tableFieldMode:'all',popupFieldMode:'all',attributeFields:[],showRowNumber:true,showGeometryColumn:true,showPopupMetrics:true,strokeColor:kind==='Point'?'#10232e':color,pointStrokeWidth:2,modelRadius:3,group,url:'https://api.npoint.io/'+id,description:'',visible:true,opacity:100,downloadable:true,identify:true,showTable:true,legend:true,extrude:kind==='Point'||kind==='Polygon'&&group==='Strukturat',height:kind==='Point'?6:4,radius:kind==='Point'?7:7,width:kind==='Polygon'?2.4:3.1,fillOpacity:group==='Zona studimore'?13:48,dashed:id==='3d314eebe76d840e9de1',snapshotId:id}));
+export const defaultLayers:LayerDef[]=original.map(([id,name,kind,color,group])=>({id,name,kind,color,advanced:defaultAdvanced,tableFieldMode:'all',popupFieldMode:'all',attributeFields:[],showRowNumber:true,showGeometryColumn:true,showPopupMetrics:true,strokeColor:kind==='Point'?'#10232e':color,pointStrokeWidth:2,modelRadius:3,group,url:'https://api.npoint.io/'+id,description:'',visible:true,opacity:100,downloadable:true,identify:true,showTable:true,legend:true,extrude:kind==='Point'||kind==='Polygon'&&group==='Strukturat',height:kind==='Point'?6:4,heightField:'',radius:kind==='Point'?7:7,width:kind==='Polygon'?2.4:3.1,fillOpacity:group==='Zona studimore'?13:48,dashed:id==='3d314eebe76d840e9de1',snapshotId:id}));
 export const defaultAboutSections:AboutSection[]=[
  {key:'sources',title:'Burimet e të dhënave',body:'Të dhënat vektoriale GeoJSON dokumentojnë strukturat arkeologjike dhe zonat studimore.'},
  {key:'crs',title:'Sistemi koordinativ dhe matjet',body:'Gjeometritë janë në longitude/latitude, në përputhje me WGS 84 (CRS nuk deklarohet në burim). Koordinatat UTM 34N llogariten me proj4; matjet hapësinore me Turf.js. Atributet origjinale nuk ndryshohen.'},
@@ -76,6 +76,12 @@ export function attributeColumns(layer:Pick<LayerDef,'attributeFields'|'tableFie
 export function attributeValue(properties:unknown,name:string):unknown{
  return properties&&typeof properties==='object'&&Object.prototype.hasOwnProperty.call(properties,name)?(properties as Record<string,unknown>)[name]:undefined;
 }
+/** Relative height in metres, not an absolute elevation. Zero is a valid measured value. */
+export function attributeHeight(properties:unknown,field:string):number|null{
+ if(!field)return null;const raw=attributeValue(properties,field);
+ const value=typeof raw==='number'?raw:typeof raw==='string'&&/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw.trim())?Number(raw.trim().replace(',','.')):NaN;
+ return Number.isFinite(value)&&value>=0?value:null;
+}
 export function normalize(raw:unknown):Settings {
  if(raw===null||raw===undefined)return defaultSettings;
  const r=obj(raw),seen=new Set<string>();
@@ -86,7 +92,7 @@ export function normalize(raw:unknown):Settings {
   seen.add(id);
   const snapshot=defaultLayers.find(x=>x.url===url&&x.kind===kind);
   // Prefix every editable key to avoid collisions with base, selection and model sources.
-  layers.push({id:'cms-'+id+'~',advanced:normalizeAdvanced(l.advanced),tableFieldMode:l.tableFieldMode==='selected'?'selected':'all',popupFieldMode:l.popupFieldMode==='selected'?'selected':'all',attributeFields:normalizeAttributeFields(l.attributeFields),showRowNumber:bool(l.showRowNumber,true),showGeometryColumn:bool(l.showGeometryColumn,true),showPopupMetrics:bool(l.showPopupMetrics,true),name:string(l.name,'Shtresë'),kind:kind as Kind,url,group:string(l.group,'Shtresa'),description:string(l.description,'',2000),color:hex(l.color,'#65e3c0'),strokeColor:hex(l.strokeColor,kind==='Point'||kind==='MultiPoint'?'#10232e':hex(l.color,'#65e3c0')),pointStrokeWidth:num(l.pointStrokeWidth,2,0,15),modelRadius:num(l.modelRadius,3,0.5,100),visible:bool(l.visible,true),opacity:num(l.opacity,100,0,100),downloadable:bool(l.downloadable,false),identify:bool(l.identify,true),showTable:bool(l.showTable,true),legend:bool(l.legend,true),extrude:bool(l.extrude,false),height:num(l.height,4,0,100),radius:num(l.radius,7,1,30),width:num(l.width,3,0.5,15),fillOpacity:num(l.fillOpacity,48,0,100),dashed:bool(l.dashed,false),snapshotId:snapshot?.id});
+  layers.push({id:'cms-'+id+'~',advanced:normalizeAdvanced(l.advanced),tableFieldMode:l.tableFieldMode==='selected'?'selected':'all',popupFieldMode:l.popupFieldMode==='selected'?'selected':'all',attributeFields:normalizeAttributeFields(l.attributeFields),showRowNumber:bool(l.showRowNumber,true),showGeometryColumn:bool(l.showGeometryColumn,true),showPopupMetrics:bool(l.showPopupMetrics,true),name:string(l.name,'Shtresë'),kind:kind as Kind,url,group:string(l.group,'Shtresa'),description:string(l.description,'',2000),color:hex(l.color,'#65e3c0'),strokeColor:hex(l.strokeColor,kind==='Point'||kind==='MultiPoint'?'#10232e':hex(l.color,'#65e3c0')),pointStrokeWidth:num(l.pointStrokeWidth,2,0,15),modelRadius:num(l.modelRadius,3,0.5,100),visible:bool(l.visible,true),opacity:num(l.opacity,100,0,100),downloadable:bool(l.downloadable,false),identify:bool(l.identify,true),showTable:bool(l.showTable,true),legend:bool(l.legend,true),extrude:bool(l.extrude,false),height:num(l.height,4,0,100),heightField:optionalText(l.heightField,250),radius:num(l.radius,7,1,30),width:num(l.width,3,0.5,15),fillOpacity:num(l.fillOpacity,48,0,100),dashed:bool(l.dashed,false),snapshotId:snapshot?.id});
  }
  const configured=typeof r.aboutTitle==='string'&&r.aboutTitle.trim().length>0;
  const aboutSections=configured||Array.isArray(r.aboutSections)?rows(r.aboutSections,(v,key)=>{const title=optionalText(v.title,200),body=optionalText(v.body,5000);return title||body?{key,title,body}:null;}):defaultAboutSections;
