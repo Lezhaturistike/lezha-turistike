@@ -84,3 +84,10 @@ test('Pamja 3D zëvendëson vetëm strukturat me modele të dukshme',async()=>{
  assert.deepEqual(presentationMode(true,true,true,true,true),{flat:0,volume:false});
  assert.deepEqual(presentationMode(true,true,true,true,false),{flat:0,volume:false});
 });
+test('Relievi i gjurmës: terren i sheshtë, pjerrësi dhe interpolim',async()=>{
+ const {gridRelief,footprintExtents}=await import('../lib/footprint-relief');
+ assert.equal(gridRelief([.1,.2,.9,.8],()=>100),0);
+ assert.ok(Math.abs(gridRelief([.25,.25,1.25,1.25],(x,y)=>100+4*x+2*y)-6)<1e-8);
+ assert.equal(gridRelief([0,0,2,2],(x,y)=>x===1&&y===1?25:10),15);
+ assert.deepEqual(footprintExtents({type:'MultiPolygon',coordinates:[[[[19,41],[20,41],[20,42],[19,41]]],[[[21,42],[22,42],[22,43],[21,42]]]]}),[[19,41,20,42],[21,42,22,43]]);
+});

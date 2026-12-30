@@ -14,7 +14,7 @@ import AboutDialog from './AboutDialog';
 import {attributeColumns,attributeValue,attributeHeight} from '../../../next-app/app/Akrolis3D/config';
 import {tileBytes} from '../lib/tile-archive';
 maplibregl.addProtocol('akrolis',async(params)=>({data:await tileBytes(params.url.replace(/^akrolis:\/\//,''))}));
-import {terrainSource,terrainBounds,elevationProfile,sampleElevation,type ProfilePoint} from '../lib/terrain';
+import {terrainSource,terrainBounds,elevationProfile,sampleElevation,polygonTerrainRelief,type ProfilePoint} from '../lib/terrain';
 import {initialBounds,isValidData,isNpoint,type LayerData,type LayerDef,type Settings} from '../lib/layers';
 
 type DataRecord=Record<string,{data:LayerData;status:'live'|'snapshot'}>;
@@ -43,6 +43,7 @@ function saveJson(name:string,data:unknown){const u=URL.createObjectURL(new Blob
 export default function Atlas(){
  const host=useRef<HTMLDivElement>(null),map=useRef<GLMap|null>(null),rendered=useRef<string[]>([]);
  const [coverage,setCoverage]=useState<ModelCoverage>({layers:[],placements:[]});
+ const reliefCache=useRef(new WeakMap<LayerData,Promise<number[]>>());
  const [modelStatus,setModelStatus]=useState(''),[artError,setArtError]=useState(false),[picked,setPicked]=useState<Placement|null>(null);
  const [settings,setSettings]=useState<Settings|null>(null),[configError,setConfigError]=useState('');
  const layers=settings?.layers??[];const groups=Array.from(new Set(layers.map(l=>l.group)));
@@ -117,8 +118,25 @@ export default function Atlas(){
   for(const id of ['selection-outline','selection-point','measure-area','measure-line','measure-point'])if(m.getLayer(id))m.moveLayer(id);
  return()=>{active=false;};
  },[data,ready,settings]);
- useEffect(()=>{const m=map.current;if(!m||!ready)return;for(const l of layers){const model=compatibleModel(l.kind,settings?.modelLibrary.find(t=>t.key===l.advanced.modelKey));const presentation=presentationMode(view3d,models,model,coverage.layers.includes(l.id),!!m.getLayer(l.id+'-volume'));for(const type of ['fill','line','point','volume','icon','lineicon']){const id=l.id+'-'+type;if(!m.getLayer(id))continue;m.setLayoutProperty(id,'visibility',visible[l.id]&&(type!=='volume'||presentation.volume)?'visible':'none');const a=opacity[l.id]/100;const flat=a*presentation.flat;if(type==='volume'){m.setPaintProperty(id,'fill-extrusion-opacity',a*.9);const fallback=l.height*(isPoint(l)?towerHeight/6:wallHeight/4);m.setPaintProperty(id,'fill-extrusion-height',isPoly(l)&&l.heightField?['number',['get','__akrolis_render_height'],fallback]:fallback);}if(type==='fill')m.setPaintProperty(id,'fill-opacity',flat*(l.fillOpacity/100));if(type==='line')m.setPaintProperty(id,'line-opacity',flat);if(type==='point'){const b=m.getLayer(l.id+'-icon')?0:flat;m.setPaintProperty(id,'circle-opacity',b);m.setPaintProperty(id,'circle-stroke-opacity',b);}if(type==='icon'||type==='lineicon')m.setPaintProperty(id,'icon-opacity',flat);}}
- const placementOpacity=view3d&&models&&coverage.placements.length?['case',['in',['get','key'],['literal',coverage.placements]],0,1]:1;if(m.getLayer('akrolis-placement-points')){m.setPaintProperty('akrolis-placement-points','circle-opacity',placementOpacity);m.setPaintProperty('akrolis-placement-points','circle-stroke-opacity',placementOpacity);}},[visible,opacity,ready,data,settings,view3d,models,wallHeight,towerHeight,coverage]);
+ useEffect(()=>{
+  const m=map.current;if(!m||!ready||!view3d||!models)return;let active=true;
+  for(const l of layers){
+   const entry=data[l.id];if(!entry||!isPoly(l)||!l.extrude||!visible[l.id]||compatibleModel(l.kind,settings?.modelLibrary.find(t=>t.key===l.advanced.modelKey)))continue;
+   const fc=entry.data;
+   let request=reliefCache.current.get(fc);
+   if(!request){
+    request=Promise.all(fc.features.map(f=>f.geometry.type==='Polygon'||f.geometry.type==='MultiPolygon'?polygonTerrainRelief(f.geometry).catch(()=>0):Promise.resolve(0)));
+    reliefCache.current.set(fc,request);
+   }
+   void request.then(offsets=>{
+    if(!active)return;const src=m.getSource(l.id) as GeoJSONSource|undefined;
+    src?.setData({...fc,features:fc.features.map((f,index)=>({...f,id:index,properties:{...f.properties,__akrolis_render_height:l.heightField?attributeHeight(f.properties,l.heightField):null,__akrolis_terrain_relief:offsets[index]??0}}))});
+   });
+  }
+  return()=>{active=false;};
+ },[data,settings,ready,view3d,models,visible]);
+ useEffect(()=>{const m=map.current;if(!m||!ready)return;for(const l of layers){const model=compatibleModel(l.kind,settings?.modelLibrary.find(t=>t.key===l.advanced.modelKey));const presentation=presentationMode(view3d,models,model,coverage.layers.includes(l.id),!!m.getLayer(l.id+'-volume'));for(const type of ['fill','line','point','volume','icon','lineicon']){const id=l.id+'-'+type;if(!m.getLayer(id))continue;m.setLayoutProperty(id,'visibility',visible[l.id]&&(type!=='volume'||presentation.volume)?'visible':'none');const a=opacity[l.id]/100;const flat=a*presentation.flat;if(type==='volume'){m.setPaintProperty(id,'fill-extrusion-opacity',a*.9);const fallback=l.height*(isPoint(l)?towerHeight/6:wallHeight/4);const nominal=isPoly(l)&&l.heightField?['number',['get','__akrolis_render_height'],fallback]:fallback;m.setPaintProperty(id,'fill-extrusion-height',isPoly(l)?['case',['>',nominal,0],['+',nominal,['*',['number',['get','__akrolis_terrain_relief'],0],exaggeration]],0]:nominal);}if(type==='fill')m.setPaintProperty(id,'fill-opacity',flat*(l.fillOpacity/100));if(type==='line')m.setPaintProperty(id,'line-opacity',flat);if(type==='point'){const b=m.getLayer(l.id+'-icon')?0:flat;m.setPaintProperty(id,'circle-opacity',b);m.setPaintProperty(id,'circle-stroke-opacity',b);}if(type==='icon'||type==='lineicon')m.setPaintProperty(id,'icon-opacity',flat);}}
+ const placementOpacity=view3d&&models&&coverage.placements.length?['case',['in',['get','key'],['literal',coverage.placements]],0,1]:1;if(m.getLayer('akrolis-placement-points')){m.setPaintProperty('akrolis-placement-points','circle-opacity',placementOpacity);m.setPaintProperty('akrolis-placement-points','circle-stroke-opacity',placementOpacity);}},[visible,opacity,ready,data,settings,view3d,models,wallHeight,towerHeight,coverage,exaggeration]);
  useEffect(()=>{const m=map.current;if(!m||!ready||!settings)return;const src=m.getSource('akrolis-placements') as GeoJSONSource|undefined;src?.setData(featureCollection(settings.placements.filter(p=>p.enabled&&(view3d?p.show3d&&models:p.show2d)).map(p=>point([p.longitude,p.latitude],{key:p.key}))));},[settings,ready,view3d,models,data]);
  useEffect(()=>{setCoverage({layers:[],placements:[]});const m=map.current;if(!m||!ready||!settings||!view3d||!models){setModelStatus('');return;}if(!settings.placements.length&&!layers.some(l=>l.advanced.modelKey))return;try{return installModels(m,settings,data,visible,opacity,exaggeration,setModelStatus,setCoverage);}catch{setModelStatus('Modelet 3D nuk u inicializuan.');}},[settings,data,visible,opacity,ready,view3d,models,exaggeration]);
  useEffect(()=>{const m=map.current;if(!m||!ready)return;setTileError(false);for(const b of ['satellite','street','topo','relief'])m.setLayoutProperty('base-'+b,'visibility',base===b?'visible':'none');},[base,ready]);
