@@ -11,3 +11,9 @@ URL: /Akrolis3D. Next.js e hap aplikacionin në një iframe same-origin në të 
 ## Administrimi
 - Studio: /Akrolis3D/admin. Zgjidh Shtresat dhe konfigurimi; shto ose zgjidh shtresën, plotëso burimin, ngjyrat, simbologjinë, dukshmërinë, lejet dhe volumin 3D. Kliko Publish, pastaj Rifresko në hartë.
 - Eksporti është leje e ndërfaqes, jo privatizim i URL-ve publike. GeoJSON duhet të jetë EPSG:4326 (longitude, latitude) dhe URL-të e jashtme duhet të lejojnë CORS.
+
+
+## Simbologjia e avancuar 2D/3D
+Në Studio, në Bibliotekën 2D/3D ngarko simbole, tekstura ose GLB/GLTF me burime të integruara dhe krijo modele. Në shtresë zgjidh stilin, modelin, orientimin dhe fushën e lartësisë. Pozicionet individuale përdorin WGS84, modelin, përmasat, orientimin, DEM/absolute; publiko dhe rifresko hartën. Preview përdor dokumentin e veçantë akrolis3d-advanced-preview. Modelet janë ilustruese, jo rindërtime të verifikuara.
+
+GLB/GLTF deri 50 MB, pa URI të jashtme; DRACO, KTX2, Meshopt nuk mbështeten. Muret ndjekin deri 500 segmente; deri 150 pozicione individuale. Modelet renderohen në canvas transparent të sinkronizuar me kamerën, ndaj mbulimi nga pengesat e terrenit nuk garantohet. Lartësitë varen nga rezolucioni DEM.

@@ -44,3 +44,4 @@ export const placementsField=defineField({name:'placements',title:'Vendosja e ob
  b('enabled','Aktivizo objektin',true),b('show2d','Shfaq shenjën në 2D',true),b('show3d','Shfaq modelin në 3D',true)
  ],preview:{select:{title:'name',subtitle:'status'}}})
 ]});
+
