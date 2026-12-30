@@ -1,5 +1,7 @@
 export type Kind = 'Polygon'|'LineString'|'Point'|'MultiPolygon'|'MultiLineString'|'MultiPoint';
-export type LayerDef = {id:string;name:string;kind:Kind;color:string;strokeColor:string;pointStrokeWidth:number;modelRadius:number;group:string;url:string;description:string;visible:boolean;opacity:number;downloadable:boolean;identify:boolean;showTable:boolean;legend:boolean;extrude:boolean;height:number;radius:number;width:number;fillOpacity:number;dashed:boolean;snapshotId?:string};
+export type AttributeMode='all'|'selected';
+export type AttributeField={name:string;label:string;inTable:boolean;inPopup:boolean};
+export type LayerDef = {tableFieldMode:AttributeMode;popupFieldMode:AttributeMode;attributeFields:AttributeField[];showRowNumber:boolean;showGeometryColumn:boolean;showPopupMetrics:boolean;id:string;name:string;kind:Kind;color:string;strokeColor:string;pointStrokeWidth:number;modelRadius:number;group:string;url:string;description:string;visible:boolean;opacity:number;downloadable:boolean;identify:boolean;showTable:boolean;legend:boolean;extrude:boolean;height:number;radius:number;width:number;fillOpacity:number;dashed:boolean;snapshotId?:string};
 export type AboutSection={key:string;title:string;body:string};
 export type AboutAuthor={key:string;name:string;role:string;affiliation:string;url?:string};
 export type AboutInstitution={key:string;name:string;description:string;url?:string;logoUrl?:string;alt:string};
@@ -16,7 +18,7 @@ const original=[
  ['1ed63275ed27a150b04d','Muri Akrolis · LiDAR','LineString','#65e3c0','Interpretim'],
  ['c1cbf46e42c940d007e1','Kulla Bastion','Point','#70baff','Strukturat'],
 ] as const;
-export const defaultLayers:LayerDef[]=original.map(([id,name,kind,color,group])=>({id,name,kind,color,strokeColor:kind==='Point'?'#10232e':color,pointStrokeWidth:2,modelRadius:3,group,url:'https://api.npoint.io/'+id,description:'',visible:true,opacity:100,downloadable:true,identify:true,showTable:true,legend:true,extrude:kind==='Point'||kind==='Polygon'&&group==='Strukturat',height:kind==='Point'?6:4,radius:kind==='Point'?7:7,width:kind==='Polygon'?2.4:3.1,fillOpacity:group==='Zona studimore'?13:48,dashed:id==='3d314eebe76d840e9de1',snapshotId:id}));
+export const defaultLayers:LayerDef[]=original.map(([id,name,kind,color,group])=>({id,name,kind,color,tableFieldMode:'all',popupFieldMode:'all',attributeFields:[],showRowNumber:true,showGeometryColumn:true,showPopupMetrics:true,strokeColor:kind==='Point'?'#10232e':color,pointStrokeWidth:2,modelRadius:3,group,url:'https://api.npoint.io/'+id,description:'',visible:true,opacity:100,downloadable:true,identify:true,showTable:true,legend:true,extrude:kind==='Point'||kind==='Polygon'&&group==='Strukturat',height:kind==='Point'?6:4,radius:kind==='Point'?7:7,width:kind==='Polygon'?2.4:3.1,fillOpacity:group==='Zona studimore'?13:48,dashed:id==='3d314eebe76d840e9de1',snapshotId:id}));
 export const defaultAboutSections:AboutSection[]=[
  {key:'sources',title:'Burimet e të dhënave',body:'Burimet GeoJSON menaxhohen në Sanity. Kopjet rezervë të burimeve origjinale janë nga 30.12.2026.'},
  {key:'crs',title:'Sistemi koordinativ dhe matjet',body:'Gjeometritë janë në longitude/latitude, në përputhje me WGS 84 (CRS nuk deklarohet në burim). Koordinatat UTM 34N llogariten me proj4; matjet hapësinore me Turf.js. Atributet origjinale nuk ndryshohen.'},
@@ -48,6 +50,31 @@ export const aboutSeed={
  aboutSections:defaultAboutSections.map(({key,...section})=>({...section,_key:key,_type:'akrolisAboutSection'})),
  aboutAuthors:[],aboutInstitutions:[],aboutLogos:[],aboutReferences:[],aboutCopyright:''
 };
+export function normalizeAttributeFields(raw:unknown):AttributeField[]{
+ const seen=new Set<string>(),out:AttributeField[]=[];
+ for(const value of Array.isArray(raw)?raw.slice(0,300):[]){
+  const f=obj(value),name=f.name;
+  if(typeof name!=='string'||!name.trim()||name.length>250||seen.has(name))continue;
+  seen.add(name);out.push({name,label:optionalText(f.label,200)||name,inTable:bool(f.inTable,true),inPopup:bool(f.inPopup,true)});
+ }return out;
+}
+export function discoverAttributeNames(features:readonly {properties?:unknown}[]):string[]{
+ const names=new Set<string>();
+ for(const f of features)if(f&&f.properties&&typeof f.properties==='object'&&!Array.isArray(f.properties)){
+  for(const name of Object.keys(f.properties))if(name.trim()&&name.length<=250)names.add(name);
+ }
+ return [...names];
+}
+export function attributeColumns(layer:Pick<LayerDef,'attributeFields'|'tableFieldMode'|'popupFieldMode'>,features:readonly {properties?:unknown}[],surface:'table'|'popup'):AttributeField[]{
+ const names=discoverAttributeNames(features),actual=new Set(names),configured=new Set(layer.attributeFields.map(f=>f.name));
+ const fields=layer.attributeFields.filter(f=>actual.has(f.name)&&(surface==='table'?f.inTable:f.inPopup));
+ const mode=surface==='table'?layer.tableFieldMode:layer.popupFieldMode;
+ if(mode==='all')for(const name of names)if(!configured.has(name))fields.push({name,label:name,inTable:true,inPopup:true});
+ return fields;
+}
+export function attributeValue(properties:unknown,name:string):unknown{
+ return properties&&typeof properties==='object'&&Object.prototype.hasOwnProperty.call(properties,name)?(properties as Record<string,unknown>)[name]:undefined;
+}
 export function normalize(raw:unknown):Settings {
  if(raw===null||raw===undefined)return defaultSettings;
  const r=obj(raw),seen=new Set<string>();
@@ -58,7 +85,7 @@ export function normalize(raw:unknown):Settings {
   seen.add(id);
   const snapshot=defaultLayers.find(x=>x.url===url&&x.kind===kind);
   // Prefix every editable key to avoid collisions with base, selection and model sources.
-  layers.push({id:'cms-'+id+'~',name:string(l.name,'Shtresë'),kind:kind as Kind,url,group:string(l.group,'Shtresa'),description:string(l.description,'',2000),color:hex(l.color,'#65e3c0'),strokeColor:hex(l.strokeColor,kind==='Point'||kind==='MultiPoint'?'#10232e':hex(l.color,'#65e3c0')),pointStrokeWidth:num(l.pointStrokeWidth,2,0,15),modelRadius:num(l.modelRadius,3,0.5,100),visible:bool(l.visible,true),opacity:num(l.opacity,100,0,100),downloadable:bool(l.downloadable,false),identify:bool(l.identify,true),showTable:bool(l.showTable,true),legend:bool(l.legend,true),extrude:bool(l.extrude,false),height:num(l.height,4,0,100),radius:num(l.radius,7,1,30),width:num(l.width,3,0.5,15),fillOpacity:num(l.fillOpacity,48,0,100),dashed:bool(l.dashed,false),snapshotId:snapshot?.id});
+  layers.push({id:'cms-'+id+'~',tableFieldMode:l.tableFieldMode==='selected'?'selected':'all',popupFieldMode:l.popupFieldMode==='selected'?'selected':'all',attributeFields:normalizeAttributeFields(l.attributeFields),showRowNumber:bool(l.showRowNumber,true),showGeometryColumn:bool(l.showGeometryColumn,true),showPopupMetrics:bool(l.showPopupMetrics,true),name:string(l.name,'Shtresë'),kind:kind as Kind,url,group:string(l.group,'Shtresa'),description:string(l.description,'',2000),color:hex(l.color,'#65e3c0'),strokeColor:hex(l.strokeColor,kind==='Point'||kind==='MultiPoint'?'#10232e':hex(l.color,'#65e3c0')),pointStrokeWidth:num(l.pointStrokeWidth,2,0,15),modelRadius:num(l.modelRadius,3,0.5,100),visible:bool(l.visible,true),opacity:num(l.opacity,100,0,100),downloadable:bool(l.downloadable,false),identify:bool(l.identify,true),showTable:bool(l.showTable,true),legend:bool(l.legend,true),extrude:bool(l.extrude,false),height:num(l.height,4,0,100),radius:num(l.radius,7,1,30),width:num(l.width,3,0.5,15),fillOpacity:num(l.fillOpacity,48,0,100),dashed:bool(l.dashed,false),snapshotId:snapshot?.id});
  }
  const configured=typeof r.aboutTitle==='string'&&r.aboutTitle.trim().length>0;
  const aboutSections=configured||Array.isArray(r.aboutSections)?rows(r.aboutSections,(v,key)=>{const title=optionalText(v.title,200),body=optionalText(v.body,5000);return title||body?{key,title,body}:null;}):defaultAboutSections;
