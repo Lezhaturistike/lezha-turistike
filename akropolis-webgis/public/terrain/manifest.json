@@ -1,0 +1,14 @@
+{
+  "bounds": [
+    19.62158203125,
+    41.75492216766298,
+    19.6875,
+    41.804078144272346
+  ],
+  "minzoom": 10,
+  "maxzoom": 15,
+  "tiles": 55,
+  "source": "https://registry.opendata.aws/terrain-tiles/",
+  "encoding": "terrarium",
+  "retrieved": "2026-12-30"
+}
