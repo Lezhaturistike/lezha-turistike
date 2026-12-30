@@ -91,3 +91,40 @@ test('Relievi i gjurmës: terren i sheshtë, pjerrësi dhe interpolim',async()=>
  assert.equal(gridRelief([0,0,2,2],(x,y)=>x===1&&y===1?25:10),15);
  assert.deepEqual(footprintExtents({type:'MultiPolygon',coordinates:[[[[19,41],[20,41],[20,42],[19,41]]],[[[21,42],[22,42],[22,43],[21,42]]]]}),[[19,41,20,42],[21,42,22,43]]);
 });
+test('Muri poligonal ka çati solide, fasada të mbyllura dhe ruan vrimat reale',async()=>{
+ const {wallPrism}=await import('../lib/wall-prism');
+ const ring=(points:number[][])=>points.map(([x,z],i)=>({x,z,ground:100+i}));
+ const polygon=ring([[0,0],[10,0],[10,4],[6,4],[6,8],[0,8]]);
+ const hole=ring([[1,1],[1,3],[3,3],[3,1]]);
+ for(const [rings,expected] of [[[polygon],64],[[polygon,hole],60]] as const){
+  const g=wallPrism(rings,6),v=g.getAttribute('position'),roof=g.boundingBox!.max.y,edges=new Map<string,number>();let roofArea=0;
+  assert.equal(roof,111);assert.equal(g.boundingBox!.min.y,100);
+  for(let i=0;i<v.count;i+=3){
+   const p=Array.from({length:3},(_,j)=>[v.getX(i+j),v.getY(i+j),v.getZ(i+j)]);
+   if(p.every(a=>a[1]===roof))roofArea+=Math.abs((p[1][0]-p[0][0])*(p[2][2]-p[0][2])-(p[1][2]-p[0][2])*(p[2][0]-p[0][0]))/2;
+   for(let j=0;j<3;j++){const key=[p[j].join(','),p[(j+1)%3].join(',')].sort().join('|');edges.set(key,(edges.get(key)??0)+1);}
+  }
+  assert.equal(roofArea,expected);assert.ok([...edges.values()].every(n=>n===2),'mesh duhet të jetë i mbyllur');g.dispose();
+ }
+});
+test('Gjurmët origjinale të mureve prodhojnë sipërfaqe të plota të çative',async()=>{
+ const {wallPrism}=await import('../lib/wall-prism');
+ const {worldPixel}=await import('../lib/footprint-relief');
+ let count=0;
+ for(const id of ['380ecb396594cd4557cc','888125dd745426921fbd']){
+  const d=JSON.parse(readFileSync(new URL('../../../next-app/public/akrolis3d-app/data/'+id+'.json',import.meta.url),'utf8'));
+  for(const f of d.features){
+   const polygons=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+   for(const polygon of polygons){
+    const origin=worldPixel(polygon[0][0],20);
+    const rings=polygon.map((r:number[][])=>r.map(p=>{const [x,z]=worldPixel(p,20);return {x:x-origin[0],z:z-origin[1],ground:100+(x-origin[0])*.001};}));
+    const area=(r:{x:number;z:number}[])=>Math.abs(r.reduce((n,a,i)=>{const b=r[(i+1)%r.length];return n+a.x*b.z-b.x*a.z;},0))/2;
+    const expected=area(rings[0])-rings.slice(1).reduce((n,r)=>n+area(r),0);
+    const mesh=wallPrism(rings,6),v=mesh.getAttribute('position'),roof=mesh.boundingBox!.max.y;let actual=0;
+    for(let i=0;i<v.count;i+=3){if([0,1,2].every(j=>v.getY(i+j)===roof))actual+=Math.abs((v.getX(i+1)-v.getX(i))*(v.getZ(i+2)-v.getZ(i))-(v.getZ(i+1)-v.getZ(i))*(v.getX(i+2)-v.getX(i)))/2;}
+    assert.ok(Math.abs(actual-expected)<=Math.max(.01,expected*.0001),JSON.stringify({id,expected,actual}));mesh.dispose();count++;
+   }
+  }
+ }
+ assert.ok(count>0);console.log('Gjurmë reale muri me çati solide:',count);
+});
