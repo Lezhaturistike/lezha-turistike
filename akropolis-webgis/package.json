@@ -1,0 +1,33 @@
+{
+  "name": "akropolis-webgis",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types scripts/check-data.ts",
+    "prepare:terrain": "node scripts/prepare-terrain.mjs",
+    "predev": "npm run prepare:terrain",
+    "prebuild": "npm run prepare:terrain",
+    "prestart": "npm run prepare:terrain",
+    "pretest": "npm run prepare:terrain"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "maplibre-gl": "^5.0.0",
+    "@turf/turf": "^7.2.0",
+    "lucide-react": "^0.468.0",
+    "proj4": "^2.15.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/geojson": "^7946.0.0"
+  }
+}

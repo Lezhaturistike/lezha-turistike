@@ -1,0 +1,13 @@
+Terrain Tiles – Mapzen (AWS Registry of Open Data)
+https://registry.opendata.aws/terrain-tiles/
+Accessed 2026-12-30. Subset: 55 Terrarium tiles, zoom 10–15.
+Original data: Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers.
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+Attribution/license details:
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://github.com/tilezen/joerd/tree/master/docs
+
+The original Terrarium PNGs are unchanged. The corresponding raster tiles in
+public/relief are derived analytical shaded relief (DEM decoded to elevation,
+height tint, gradient-based directional illumination, with adjacent tile pixels
+for edge handling). They are not imagery and not new measured elevations.
