@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {MercatorCoordinate,type Map as GLMap,type CustomLayerInterface} from 'maplibre-gl';
+import {MercatorCoordinate,type Map as GLMap} from 'maplibre-gl';
 import type {Geometry,Position} from 'geojson';
 import {centroid,feature} from '@turf/turf';
 import {compatibleModel,withDimensions,type ModelTemplate} from '../../../next-app/app/Akrolis3D/advanced';
@@ -36,7 +36,10 @@ export function installModels(m:GLMap,s:Settings,data:Record<string,{data:LayerD
  for(const l of s.layers){const t=s.modelLibrary.find(t=>t.key===l.advanced.modelKey);if(!t||!visible[l.id]||!compatibleModel(l.kind,t))continue;for(const f of (data[l.id]?.data.features??[]).slice(0,200)){const h=Number(f.properties?.[l.advanced.modelHeightField]);const tt=withDimensions({...t,opacity:t.opacity*(opacity[l.id]??100)/100},{scale:l.advanced.modelScale,height:Number.isFinite(h)&&h>0&&h<=150?h:undefined});if(t.kind==='wall'){for(const path of paths(f.geometry))for(let i=1;i<path.length&&segs<500;i++,segs++)task(wall(tt,path[i-1],path[i]));}else for(const p of points(f.geometry).slice(0,50))task(add(tt,p,l.advanced.modelRotation));}}
  for(const p of s.placements.filter(p=>p.enabled&&p.show3d)){const t=s.modelLibrary.find(t=>t.key===p.modelKey);if(t)task(add(withDimensions(t,p),[p.longitude,p.latitude],p.rotation,p.altitude,p.altitudeMode==='absolute'));else errors++;}
  function dispose(o:THREE.Object3D){o.traverse(n=>{if(n instanceof THREE.Mesh){n.geometry.dispose();for(const mat of Array.isArray(n.material)?n.material:[n.material]){for(const v of Object.values(mat))if(v instanceof THREE.Texture)v.dispose();mat.dispose();}}});}
- const layer:CustomLayerInterface={id:'akrolis-advanced-models',type:'custom',renderingMode:'3d',onAdd(){overlay=document.createElement('canvas');overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';overlay.setAttribute('aria-hidden','true');m.getCanvasContainer().appendChild(overlay);renderer=new THREE.WebGLRenderer({canvas:overlay,alpha:true,antialias:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));},render(_gl,args){if(!renderer||!overlay)return;const w=m.getCanvas().clientWidth,h=m.getCanvas().clientHeight;const size=renderer.getSize(new THREE.Vector2());if(size.x!==w||size.y!==h)renderer.setSize(w,h,false);camera.projectionMatrix.fromArray(args.defaultProjectionData.mainMatrix).multiply(transform);renderer.render(scene,camera);},onRemove(){active=false;dispose(scene);for(const mat of materials)mat.dispose();renderer?.dispose();overlay?.remove();}};
- m.addLayer(layer);onStatus(jobs.length?'Duke ngarkuar modelet…':'');void Promise.all(jobs).then(()=>{if(active)onStatus(count+' elemente 3D'+(errors?' · '+errors+' nuk u ngarkuan':''));});
- return()=>{active=false;try{if(m.getLayer(layer.id))m.removeLayer(layer.id);}catch{}};
+ overlay=document.createElement('canvas');overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;';overlay.setAttribute('aria-hidden','true');m.getCanvasContainer().appendChild(overlay);
+ try{renderer=new THREE.WebGLRenderer({canvas:overlay,alpha:true,antialias:true});}catch(e){active=false;overlay.remove();throw e;}
+ renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+ const draw=()=>{if(!renderer||!overlay||!active)return;const w=m.getCanvas().clientWidth,h=m.getCanvas().clientHeight;const size=renderer.getSize(new THREE.Vector2());if(size.x!==w||size.y!==h)renderer.setSize(w,h,false);camera.projectionMatrix.fromArray(m.transform.getProjectionDataForCustomLayer(false).mainMatrix).multiply(transform);renderer.render(scene,camera);};
+ m.on('render',draw);m.triggerRepaint();onStatus(jobs.length?'Duke ngarkuar modelet…':'');void Promise.all(jobs).then(()=>{if(active){onStatus(count+' elemente 3D'+(errors?' · '+errors+' nuk u ngarkuan':''));m.triggerRepaint();}});
+ return()=>{active=false;m.off('render',draw);dispose(scene);for(const mat of materials)mat.dispose();renderer?.dispose();overlay?.remove();};
 }
