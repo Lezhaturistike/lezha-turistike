@@ -1,6 +1,7 @@
 import {defineArrayMember,defineField,defineType} from 'sanity';
 import {initialDocument,aboutSeed,kinds,safeUrl} from '../config';
 import {ColorInput} from './ColorInput';
+import {advancedLayerField,assetLibraryField,modelLibraryField,placementsField} from './advancedSchema';
 import {AttributeFieldsInput} from './AttributeFieldsInput';
 const toggle=(name:string,title:string,initialValue=true,description?:string,fieldset='permissions')=>defineField({name,title,type:'boolean',initialValue,description,fieldset});
 const numberField=(name:string,title:string,initialValue:number,min:number,max:number,fieldset='style')=>defineField({name,title,type:'number',initialValue,fieldset,validation:r=>r.required().min(min).max(max)});
@@ -13,6 +14,7 @@ export const akrolisLayer=defineType({
   {name:'style',title:'Simbologjia dhe ngjyrat',options:{collapsible:true,collapsed:false}},
   {name:'permissions',title:'Dukshmëria dhe lejet e përdorimit',options:{collapsible:true,collapsed:false}},
   {name:'attributes',title:'Tabela e atributeve dhe identifikimi',options:{collapsible:true,collapsed:false}},
+  {name:'advanced',title:'Simbologjia e avancuar 2D / 3D',options:{collapsible:true,collapsed:true}},
   {name:'model',title:'Modeli 3D (ilustrues)',options:{collapsible:true,collapsed:true}}
  ],
  fields:[
@@ -52,7 +54,7 @@ export const akrolisLayer=defineType({
   toggle('downloadable','Lejo shkarkimin',false,'Kontrollon butonat e eksportit, jo aksesin te të dhënat publike në rrjet.'),
   toggle('extrude','Volum ilustrues 3D (poligon / pikë)',false,undefined,'model'),
   numberField('height','Lartësia ilustruese 3D (m)',4,0,100,'model'),
-  numberField('modelRadius','Rrezja e volumit të pikës (m)',3,0.5,100,'model'),
+  numberField('modelRadius','Rrezja e volumit të pikës (m)',3,0.5,100,'model'),advancedLayerField,
  ],
  preview:{select:{title:'name',group:'group',kind:'kind',enabled:'enabled',downloadable:'downloadable'},prepare({title,group,kind,enabled,downloadable}){return {title:title||'Shtresë e re',subtitle:[enabled===false?'Joaktive':'Aktive',group,kind,downloadable?'Eksport ✓':'Pa eksport'].filter(Boolean).join(' · ')}}}
 });
@@ -63,8 +65,9 @@ const aboutLogo=(required=false)=>defineField({name:'logo',title:'Logo / imazh',
 export const akrolisSettings=defineType({
  name:'akrolisSettings',title:'Akrolis 3D',type:'document',
  initialValue:initialDocument,
- groups:[{name:'layers',title:'Shtresat',default:true},{name:'content',title:'Tekstet'},{name:'about',title:'Rreth Akrolis'},{name:'tools',title:'Harta dhe veglat'}],
+ groups:[{name:'layers',title:'Shtresat',default:true},{name:'content',title:'Tekstet'},{name:'about',title:'Rreth Akrolis'},{name:'library',title:'Biblioteka 2D / 3D'},{name:'placements',title:'Objektet 3D individuale'},{name:'tools',title:'Harta dhe veglat'}],
  fields:[
+  assetLibraryField,modelLibraryField,placementsField,
   defineField({name:'layers',title:'Menaxho shtresat',type:'array',group:'layers',description:'Shto, hiq, dubliko dhe tërhiq shtresat për të ndryshuar renditjen. Publiko për t’i shfaqur në WebGIS. Maksimumi 100.',of:[defineArrayMember({type:'akrolisLayer'})],validation:r=>r.max(100)}),
   ...([{name:'title',title:'Titulli kryesor'},{name:'subtitle',title:'Nëntitulli'},{name:'projectTitle',title:'Titulli i projektit'},{name:'projectSubtitle',title:'Nëntitulli i projektit'}].map(({name,title})=>defineField({name,title,type:'string',group:'content',validation:r=>r.required().max(200)}))),
   defineField({name:'showAbout',title:'Shfaq butonin e informacionit në hartë',type:'boolean',group:'about',initialValue:true}),
