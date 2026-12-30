@@ -24,7 +24,7 @@ export const akrolisLayer=defineType({
   toggle('enabled','Publiko shtresën',true,'Fike për ta hequr nga aplikacioni pa e fshirë konfigurimin.','basic'),
   defineField({name:'kind',fieldset:'source',title:'Gjeometria GeoJSON',type:'string',initialValue:'Polygon',options:{list:kinds},validation:r=>r.required()}),
   defineField({name:'sourceType',fieldset:'source',title:'Lloji i burimit',type:'string',initialValue:'url',options:{layout:'radio',list:[{title:'API / URL GeoJSON',value:'url'},{title:'Skedar i ngarkuar (.geojson / .json)',value:'file'}]},validation:r=>r.required()}),
-  defineField({name:'url',fieldset:'source',title:'URL publike HTTPS',type:'url',description:'Npoint.io ose URL GeoJSON publike me CORS. Mos vendos token ose çelësa privatë. CRS: EPSG:4326 (longitude, latitude).',hidden:({parent})=>parent?.sourceType==='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType==='file'||safeUrl(v)||'Vendos një URL HTTPS të vlefshme.';})}),
+  defineField({name:'url',fieldset:'source',title:'URL publike HTTPS',type:'url',description:'Npoint.io ose URL GeoJSON publike me CORS. Mos vendos token ose çelësa privatë. CRS: EPSG:4326 (longitude, latitude). Për burimet origjinale, në rast ndërprerjeje përdoren kopjet rezervë kur janë të disponueshme. Ky status teknik nuk shfaqet në hartën publike.',hidden:({parent})=>parent?.sourceType==='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType==='file'||safeUrl(v)||'Vendos një URL HTTPS të vlefshme.';})}),
   defineField({name:'file',fieldset:'source',title:'Ngarko GeoJSON',type:'file',options:{accept:'.geojson,.json,application/geo+json,application/json'},hidden:({parent})=>parent?.sourceType!=='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType!=='file'||!!v?.asset||'Ngarko skedarin GeoJSON.';})}),
   defineField({name:'color',fieldset:'style',title:'Ngjyra kryesore / mbushja',type:'string',initialValue:'#65e3c0',description:'Zgjidh nga paleta, përdor zgjedhësin vizual ose shkruaj kodin HEX.',components:{input:ColorInput},validation:r=>r.required().regex(/^#[0-9a-fA-F]{6}$/)}),
   defineField({name:'strokeColor',fieldset:'style',title:'Ngjyra e konturit (opsionale)',type:'string',description:'Për poligone dhe pika. Bosh = ngjyra automatike.',components:{input:ColorInput},validation:r=>r.regex(/^#[0-9a-fA-F]{6}$/)}),
@@ -94,3 +94,4 @@ export const akrolisSettings=defineType({
  ],
  preview:{prepare:()=>({title:'Konfigurimi i Akrolis 3D'})}
 });
+

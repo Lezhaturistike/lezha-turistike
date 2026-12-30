@@ -9,7 +9,7 @@ const optionalN=(name:string,title:string,min:number,max:number)=>defineField({n
 const b=(name:string,title:string,initialValue:boolean)=>defineField({name,title,type:'boolean',initialValue});
 const link=(name:string,title:string)=>defineField({name,title,type:'string',components:{input:LibrarySelect},description:'Referencë në bibliotekën e këtij projekti.'});
 const t=(name:string,title:string,required=false)=>defineField({name,title,type:'string',validation:r=>required?r.required().max(200):r.max(250)});
-export const advancedLayerField=defineField({name:'advanced',title:'Stilet e avancuara 2D / modeli 3D',type:'object',fieldset:'advanced',initialValue:defaultAdvanced,fields:[
+export const advancedLayerField=defineField({name:'advanced',title:'Stilet e avancuara 2D / modeli 3D',description:'Përcakto simbologjinë dhe dimensionet e modelit të kësaj shtrese. Udhëzimet janë vetëm në administrim, jo në hartën publike.',type:'object',fieldset:'advanced',initialValue:defaultAdvanced,fields:[
  select('pointStyle','Simboli i pikës',opts([['circle','Rreth (simbologjia ekzistuese)'],['square','Katror'],['triangle','Trekëndësh'],['diamond','Romb'],['tower','Kullë'],['image','Imazh SVG / PNG nga biblioteka']]),'circle'),
  link('pointIconKey','Imazhi i pikës'),n('pointSize','Madhësia e simbolit (px)',24,8,128),n('pointRotation','Rrotullimi i simbolit (°)',0,-360,360),t('pointRotationField','Fusha atributive e rrotullimit (opsionale)'),
  select('lineStyle','Lloji i vijës',opts([['legacy','Simbologjia ekzistuese'],['solid','E vazhduar'],['dash','E ndërprerë'],['dot','Me pika'],['dashdot','Vijë-pikë'],['double','E dyfishtë'],['symbol','Me simbole']]),'legacy'),
