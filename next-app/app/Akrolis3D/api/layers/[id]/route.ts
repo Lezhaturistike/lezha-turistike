@@ -1,10 +1,12 @@
-import { layers, apiUrl, isValidData } from '../../../layers';
+import {getSettings} from '../../../cms';
+import {isNpoint} from '../../../config';
+import {isValidData} from '../../../layers';
 export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;
- const layer=layers.find(l=>l.id===id);
- if(!layer)return Response.json({error:'Shtresë e panjohur'},{status:404});
- try {
-  const response=await fetch(apiUrl(id),{cache:'no-store',signal:AbortSignal.timeout(9000)});
+ try{
+  const layer=(await getSettings()).layers.find(l=>l.id===id);
+  if(!layer||!isNpoint(layer.url))return Response.json({error:'Shtresë e panjohur'},{status:404});
+  const response=await fetch(layer.url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(9000)});
   if(!response.ok)throw new Error('Burimi nuk përgjigjet');
   const data:unknown=await response.json();
   if(!isValidData(data,layer.kind))throw new Error('GeoJSON i pavlefshëm');

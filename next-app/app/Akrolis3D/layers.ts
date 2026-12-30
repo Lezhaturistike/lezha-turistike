@@ -15,6 +15,7 @@ export function isValidData(v:unknown,kind:string):boolean {
  return v.features.every(f=>{
   if(!isObject(f)||f.type!=='Feature'||!isObject(f.geometry)||f.geometry.type!==kind)return false;
   const c=f.geometry.coordinates;
-  return kind==='Point'?pos(c):kind==='LineString'?line(c):kind==='Polygon'&&Array.isArray(c)&&c.length>0&&c.every(ring);
+  const poly=(v:unknown):boolean=>Array.isArray(v)&&v.length>0&&v.every(ring);
+  return kind==='Point'?pos(c):kind==='LineString'?line(c):kind==='Polygon'?poly(c):Array.isArray(c)&&c.length>0&&(kind==='MultiPoint'?c.every(pos):kind==='MultiLineString'?c.every(line):kind==='MultiPolygon'&&c.every(poly));
  });
 }
