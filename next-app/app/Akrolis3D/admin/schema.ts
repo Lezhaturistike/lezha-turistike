@@ -1,33 +1,45 @@
 import {defineArrayMember,defineField,defineType} from 'sanity';
 import {initialDocument,kinds,safeUrl} from '../config';
-const toggle=(name:string,title:string,initialValue=true,description?:string)=>defineField({name,title,type:'boolean',initialValue,description});
-const numberField=(name:string,title:string,initialValue:number,min:number,max:number)=>defineField({name,title,type:'number',initialValue,validation:r=>r.required().min(min).max(max)});
+import {ColorInput} from './ColorInput';
+const toggle=(name:string,title:string,initialValue=true,description?:string,fieldset='permissions')=>defineField({name,title,type:'boolean',initialValue,description,fieldset});
+const numberField=(name:string,title:string,initialValue:number,min:number,max:number,fieldset='style')=>defineField({name,title,type:'number',initialValue,fieldset,validation:r=>r.required().min(min).max(max)});
 export const akrolisLayer=defineType({
  name:'akrolisLayer',title:'Shtresë GIS',type:'object',
+ initialValue:{group:'Strukturat',kind:'Polygon',sourceType:'url',enabled:true,color:'#65e3c0',opacity:100,fillOpacity:48,width:3,radius:7,pointStrokeWidth:2,dashed:false,visible:true,legend:true,identify:true,showTable:true,downloadable:false,extrude:false,height:4,modelRadius:3},
+ fieldsets:[
+  {name:'basic',title:'Emri dhe klasifikimi',options:{collapsible:true,collapsed:false}},
+  {name:'source',title:'Burimi i të dhënave',options:{collapsible:true,collapsed:false}},
+  {name:'style',title:'Simbologjia dhe ngjyrat',options:{collapsible:true,collapsed:false}},
+  {name:'permissions',title:'Dukshmëria dhe lejet e përdorimit',options:{collapsible:true,collapsed:false}},
+  {name:'model',title:'Modeli 3D (ilustrues)',options:{collapsible:true,collapsed:true}}
+ ],
  fields:[
-  defineField({name:'name',title:'Emri që shfaqet',type:'string',validation:r=>r.required().max(200)}),
-  defineField({name:'group',title:'Grupi në panel',type:'string',initialValue:'Strukturat',validation:r=>r.required().max(100)}),
-  defineField({name:'description',title:'Përshkrim',type:'text',rows:3,validation:r=>r.max(2000)}),
-  toggle('enabled','Publiko shtresën',true,'Fike për ta hequr nga aplikacioni pa e fshirë konfigurimin.'),
-  defineField({name:'kind',title:'Gjeometria GeoJSON',type:'string',initialValue:'Polygon',options:{list:kinds},validation:r=>r.required()}),
-  defineField({name:'sourceType',title:'Lloji i burimit',type:'string',initialValue:'url',options:{layout:'radio',list:[{title:'API / URL GeoJSON',value:'url'},{title:'Skedar i ngarkuar (.geojson / .json)',value:'file'}]},validation:r=>r.required()}),
-  defineField({name:'url',title:'URL publike HTTPS',type:'url',description:'Npoint.io ose URL GeoJSON publike me CORS. Mos vendos token ose çelësa privatë. CRS: EPSG:4326 (longitude, latitude).',hidden:({parent})=>parent?.sourceType==='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType==='file'||safeUrl(v)||'Vendos një URL HTTPS të vlefshme.';})}),
-  defineField({name:'file',title:'Ngarko GeoJSON',type:'file',options:{accept:'.geojson,.json,application/geo+json,application/json'},hidden:({parent})=>parent?.sourceType!=='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType!=='file'||!!v?.asset||'Ngarko skedarin GeoJSON.';})}),
-  defineField({name:'color',title:'Ngjyra (HEX)',type:'string',initialValue:'#65e3c0',validation:r=>r.required().regex(/^#[0-9a-fA-F]{6}$/)}),
+  defineField({name:'name',fieldset:'basic',title:'Emri që shfaqet',type:'string',validation:r=>r.required().max(200)}),
+  defineField({name:'group',fieldset:'basic',title:'Grupi në panel',type:'string',initialValue:'Strukturat',validation:r=>r.required().max(100)}),
+  defineField({name:'description',fieldset:'basic',title:'Përshkrim',type:'text',rows:3,validation:r=>r.max(2000)}),
+  toggle('enabled','Publiko shtresën',true,'Fike për ta hequr nga aplikacioni pa e fshirë konfigurimin.','basic'),
+  defineField({name:'kind',fieldset:'source',title:'Gjeometria GeoJSON',type:'string',initialValue:'Polygon',options:{list:kinds},validation:r=>r.required()}),
+  defineField({name:'sourceType',fieldset:'source',title:'Lloji i burimit',type:'string',initialValue:'url',options:{layout:'radio',list:[{title:'API / URL GeoJSON',value:'url'},{title:'Skedar i ngarkuar (.geojson / .json)',value:'file'}]},validation:r=>r.required()}),
+  defineField({name:'url',fieldset:'source',title:'URL publike HTTPS',type:'url',description:'Npoint.io ose URL GeoJSON publike me CORS. Mos vendos token ose çelësa privatë. CRS: EPSG:4326 (longitude, latitude).',hidden:({parent})=>parent?.sourceType==='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType==='file'||safeUrl(v)||'Vendos një URL HTTPS të vlefshme.';})}),
+  defineField({name:'file',fieldset:'source',title:'Ngarko GeoJSON',type:'file',options:{accept:'.geojson,.json,application/geo+json,application/json'},hidden:({parent})=>parent?.sourceType!=='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType!=='file'||!!v?.asset||'Ngarko skedarin GeoJSON.';})}),
+  defineField({name:'color',fieldset:'style',title:'Ngjyra kryesore / mbushja',type:'string',initialValue:'#65e3c0',description:'Zgjidh nga paleta, përdor zgjedhësin vizual ose shkruaj kodin HEX.',components:{input:ColorInput},validation:r=>r.required().regex(/^#[0-9a-fA-F]{6}$/)}),
+  defineField({name:'strokeColor',fieldset:'style',title:'Ngjyra e konturit (opsionale)',type:'string',description:'Për poligone dhe pika. Bosh = ngjyra automatike.',components:{input:ColorInput},validation:r=>r.regex(/^#[0-9a-fA-F]{6}$/)}),
+  numberField('pointStrokeWidth','Trashësia e konturit të pikës (px)',2,0,15),
   numberField('opacity','Opaciteti fillestar (%)',100,0,100),
   numberField('fillOpacity','Mbushja e poligonit (%)',48,0,100),
   numberField('width','Trashësia e vijës (px)',3,0.5,15),
   numberField('radius','Rrezja e simbolit të pikës (px)',7,1,30),
-  toggle('dashed','Vijë e ndërprerë',false),
+  toggle('dashed','Vijë e ndërprerë',false,undefined,'style'),
   toggle('visible','E dukshme në hapje'),
   toggle('legend','Shfaq në legjendë'),
   toggle('identify','Lejo identifikimin'),
   toggle('showTable','Shfaq tabelën e atributeve'),
   toggle('downloadable','Lejo shkarkimin',false,'Kontrollon butonat e eksportit, jo aksesin te të dhënat publike në rrjet.'),
-  toggle('extrude','Volum ilustrues 3D (poligon / pikë)',false),
-  numberField('height','Lartësia ilustruese 3D (m)',4,0,100),
+  toggle('extrude','Volum ilustrues 3D (poligon / pikë)',false,undefined,'model'),
+  numberField('height','Lartësia ilustruese 3D (m)',4,0,100,'model'),
+  numberField('modelRadius','Rrezja e volumit të pikës (m)',3,0.5,100,'model'),
  ],
- preview:{select:{title:'name',group:'group',kind:'kind',enabled:'enabled'},prepare({title,group,kind,enabled}){return {title:title||'Shtresë e re',subtitle:[enabled===false?'Joaktive':'Aktive',group,kind].filter(Boolean).join(' · ')}}}
+ preview:{select:{title:'name',group:'group',kind:'kind',enabled:'enabled',downloadable:'downloadable'},prepare({title,group,kind,enabled,downloadable}){return {title:title||'Shtresë e re',subtitle:[enabled===false?'Joaktive':'Aktive',group,kind,downloadable?'Eksport ✓':'Pa eksport'].filter(Boolean).join(' · ')}}}
 });
 export const akrolisSettings=defineType({
  name:'akrolisSettings',title:'Akrolis 3D',type:'document',

@@ -1,6 +1,6 @@
 import type {FeatureCollection, Geometry} from 'geojson';
 export const layers = [
- {id:'6275eda7e515c380f30b',name:'Zona e Akropolit',kind:'Polygon',color:'#e8bf63',group:'Zona studimore'},
+ {id:'6275eda7e515c380f30b',name:'Zona e Akrolis',kind:'Polygon',color:'#e8bf63',group:'Zona studimore'},
  {id:'45b6cb3a9c3d6c5e9237',name:'Protecisima e Mundshme',kind:'Polygon',color:'#bb9ae8',group:'Zona studimore'},
  {id:'380ecb396594cd4557cc',name:'Muri Kryesor · poligone',kind:'Polygon',color:'#f2a66e',group:'Strukturat'},
  {id:'888125dd745426921fbd',name:'Muri',kind:'Polygon',color:'#f4d984',group:'Strukturat'},

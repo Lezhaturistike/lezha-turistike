@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Akrolis 3D',
-  description: 'Web GIS interaktiv 2D/3D për strukturat arkeologjike të Akropolit.',
+  description: 'Web GIS interaktiv 2D/3D për strukturat arkeologjike të Akrolis.',
   alternates: { canonical: '/Akrolis3D' },
 };
 
