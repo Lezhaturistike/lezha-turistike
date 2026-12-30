@@ -1,6 +1,8 @@
 import {defineArrayMember,defineField,defineType} from 'sanity';
 import {initialDocument,aboutSeed,kinds,safeUrl} from '../config';
 import {ColorInput} from './ColorInput';
+import {advancedLayerField,assetLibraryField,modelLibraryField,placementsField} from './advancedSchema';
+import {HeightFieldInput} from './HeightFieldInput';
 import {AttributeFieldsInput} from './AttributeFieldsInput';
 const toggle=(name:string,title:string,initialValue=true,description?:string,fieldset='permissions')=>defineField({name,title,type:'boolean',initialValue,description,fieldset});
 const numberField=(name:string,title:string,initialValue:number,min:number,max:number,fieldset='style')=>defineField({name,title,type:'number',initialValue,fieldset,validation:r=>r.required().min(min).max(max)});
@@ -13,7 +15,8 @@ export const akrolisLayer=defineType({
   {name:'style',title:'Simbologjia dhe ngjyrat',options:{collapsible:true,collapsed:false}},
   {name:'permissions',title:'Dukshmëria dhe lejet e përdorimit',options:{collapsible:true,collapsed:false}},
   {name:'attributes',title:'Tabela e atributeve dhe identifikimi',options:{collapsible:true,collapsed:false}},
-  {name:'model',title:'Modeli 3D (ilustrues)',options:{collapsible:true,collapsed:true}}
+  {name:'advanced',title:'Simbologjia e avancuar 2D / 3D',options:{collapsible:true,collapsed:true}},
+  {name:'model',title:'Modeli 3D dhe lartësia',options:{collapsible:true,collapsed:true}}
  ],
  fields:[
   defineField({name:'name',fieldset:'basic',title:'Emri që shfaqet',type:'string',validation:r=>r.required().max(200)}),
@@ -22,7 +25,7 @@ export const akrolisLayer=defineType({
   toggle('enabled','Publiko shtresën',true,'Fike për ta hequr nga aplikacioni pa e fshirë konfigurimin.','basic'),
   defineField({name:'kind',fieldset:'source',title:'Gjeometria GeoJSON',type:'string',initialValue:'Polygon',options:{list:kinds},validation:r=>r.required()}),
   defineField({name:'sourceType',fieldset:'source',title:'Lloji i burimit',type:'string',initialValue:'url',options:{layout:'radio',list:[{title:'API / URL GeoJSON',value:'url'},{title:'Skedar i ngarkuar (.geojson / .json)',value:'file'}]},validation:r=>r.required()}),
-  defineField({name:'url',fieldset:'source',title:'URL publike HTTPS',type:'url',description:'Npoint.io ose URL GeoJSON publike me CORS. Mos vendos token ose çelësa privatë. CRS: EPSG:4326 (longitude, latitude).',hidden:({parent})=>parent?.sourceType==='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType==='file'||safeUrl(v)||'Vendos një URL HTTPS të vlefshme.';})}),
+  defineField({name:'url',fieldset:'source',title:'URL publike HTTPS',type:'url',description:'Npoint.io ose URL GeoJSON publike me CORS. Mos vendos token ose çelësa privatë. CRS: EPSG:4326 (longitude, latitude). Për burimet origjinale, në rast ndërprerjeje përdoren kopjet rezervë kur janë të disponueshme. Ky status teknik nuk shfaqet në hartën publike.',hidden:({parent})=>parent?.sourceType==='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType==='file'||safeUrl(v)||'Vendos një URL HTTPS të vlefshme.';})}),
   defineField({name:'file',fieldset:'source',title:'Ngarko GeoJSON',type:'file',options:{accept:'.geojson,.json,application/geo+json,application/json'},hidden:({parent})=>parent?.sourceType!=='file',validation:r=>r.custom((v,c)=>{const parent=c.parent as {sourceType?:string}|undefined;return parent?.sourceType!=='file'||!!v?.asset||'Ngarko skedarin GeoJSON.';})}),
   defineField({name:'color',fieldset:'style',title:'Ngjyra kryesore / mbushja',type:'string',initialValue:'#65e3c0',description:'Zgjidh nga paleta, përdor zgjedhësin vizual ose shkruaj kodin HEX.',components:{input:ColorInput},validation:r=>r.required().regex(/^#[0-9a-fA-F]{6}$/)}),
   defineField({name:'strokeColor',fieldset:'style',title:'Ngjyra e konturit (opsionale)',type:'string',description:'Për poligone dhe pika. Bosh = ngjyra automatike.',components:{input:ColorInput},validation:r=>r.regex(/^#[0-9a-fA-F]{6}$/)}),
@@ -50,9 +53,10 @@ export const akrolisLayer=defineType({
   toggle('showGeometryColumn','Shfaq kolonën e llojit të gjeometrisë',true,undefined,'attributes'),
   toggle('showPopupMetrics','Shfaq matjet e llogaritura në identifikim',true,'Gjatësia, sipërfaqja, perimetri ose koordinatat, sipas gjeometrisë.','attributes'),
   toggle('downloadable','Lejo shkarkimin',false,'Kontrollon butonat e eksportit, jo aksesin te të dhënat publike në rrjet.'),
-  toggle('extrude','Volum ilustrues 3D (poligon / pikë)',false,undefined,'model'),
-  numberField('height','Lartësia ilustruese 3D (m)',4,0,100,'model'),
-  numberField('modelRadius','Rrezja e volumit të pikës (m)',3,0.5,100,'model'),
+  toggle('extrude','Shfaq volumin 3D (poligon / pikë)',false,undefined,'model'),
+  defineField({name:'heightField',title:'Lartësia 3D nga fusha atributive (m)',type:'string',fieldset:'model',description:'Zgjidh fushën e lartësisë relative në metra (jo kuotën absolute Z). Pa fushë, ose kur vlera mungon, është negative apo jonumerike, përdoret lartësia ilustruese më poshtë. Vlerat e vlefshme nuk shkallëzohen nga kontrolli ilustrues. Për modele nga biblioteka përdor fushën e lartësisë në simbologjinë e avancuar.',hidden:({parent})=>!['Polygon','MultiPolygon'].includes(parent?.kind),components:{input:HeightFieldInput},validation:r=>r.max(250)}),
+  numberField('height','Lartësia ilustruese / rezervë 3D (m)',4,0,100,'model'),
+  numberField('modelRadius','Rrezja e volumit të pikës (m)',3,0.5,100,'model'),advancedLayerField,
  ],
  preview:{select:{title:'name',group:'group',kind:'kind',enabled:'enabled',downloadable:'downloadable'},prepare({title,group,kind,enabled,downloadable}){return {title:title||'Shtresë e re',subtitle:[enabled===false?'Joaktive':'Aktive',group,kind,downloadable?'Eksport ✓':'Pa eksport'].filter(Boolean).join(' · ')}}}
 });
@@ -63,8 +67,9 @@ const aboutLogo=(required=false)=>defineField({name:'logo',title:'Logo / imazh',
 export const akrolisSettings=defineType({
  name:'akrolisSettings',title:'Akrolis 3D',type:'document',
  initialValue:initialDocument,
- groups:[{name:'layers',title:'Shtresat',default:true},{name:'content',title:'Tekstet'},{name:'about',title:'Rreth Akrolis'},{name:'tools',title:'Harta dhe veglat'}],
+ groups:[{name:'layers',title:'Shtresat',default:true},{name:'content',title:'Tekstet'},{name:'about',title:'Rreth Akrolis'},{name:'library',title:'Biblioteka 2D / 3D'},{name:'placements',title:'Objektet 3D individuale'},{name:'tools',title:'Harta dhe veglat'}],
  fields:[
+  assetLibraryField,modelLibraryField,placementsField,
   defineField({name:'layers',title:'Menaxho shtresat',type:'array',group:'layers',description:'Shto, hiq, dubliko dhe tërhiq shtresat për të ndryshuar renditjen. Publiko për t’i shfaqur në WebGIS. Maksimumi 100.',of:[defineArrayMember({type:'akrolisLayer'})],validation:r=>r.max(100)}),
   ...([{name:'title',title:'Titulli kryesor'},{name:'subtitle',title:'Nëntitulli'},{name:'projectTitle',title:'Titulli i projektit'},{name:'projectSubtitle',title:'Nëntitulli i projektit'}].map(({name,title})=>defineField({name,title,type:'string',group:'content',validation:r=>r.required().max(200)}))),
   defineField({name:'showAbout',title:'Shfaq butonin e informacionit në hartë',type:'boolean',group:'about',initialValue:true}),
@@ -91,3 +96,4 @@ export const akrolisSettings=defineType({
  ],
  preview:{prepare:()=>({title:'Konfigurimi i Akrolis 3D'})}
 });
+

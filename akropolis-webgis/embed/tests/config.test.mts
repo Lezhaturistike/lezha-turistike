@@ -53,3 +53,16 @@ test('Fushat e atributeve: alias, renditje, leje të pavarura, fusha të reja dh
  assert.deepEqual(attributeColumns({...l,tableFieldMode:'selected',attributeFields:[]},features,'table'),[]);
  assert.equal(attributeColumns({...l,tableFieldMode:'all',attributeFields:[]},features,'table').length,5);
 });
+
+test('Simbologjia e re ruan parazgjedhjet dhe normalizon bibliotekën',()=>{
+ const raw={...initialDocument,assets:[{_key:'icon',name:'Test',kind:'icon',url:'https://cdn.sanity.io/files/ko1ud3ml/production/test.svg'},{_key:'bad',kind:'icon',url:'https://example.com/x.svg'}],modelLibrary:[{_key:'tower',kind:'tower',height:9,shape:'hex'}],placements:[{_key:'p',longitude:19.66,latitude:41.77,modelKey:'tower'},{_key:'bad',longitude:999,latitude:41}],layers:[{...initialDocument.layers[0],advanced:{lineStyle:'double',lineGap:7,modelKey:'tower'}}]};
+ const s=normalize(raw);assert.equal(s.assets.length,1);assert.equal(s.placements.length,1);assert.equal(s.placements[0].status,'hypothetical');assert.equal(s.modelLibrary[0].height,9);assert.equal(s.layers[0].advanced.lineStyle,'double');assert.equal(normalize(null).layers[0].advanced.lineStyle,'legacy');
+});
+test('Lartësitë nga fushat e poligoneve: vlera reale, 0, mungesë dhe fallback',async()=>{
+ const {attributeHeight}=await import('../../../next-app/app/Akrolis3D/config.ts');
+ const s=normalize({...initialDocument,layers:[{...initialDocument.layers[0],heightField:'3D',height:4,extrude:true}]});
+ assert.equal(s.layers[0].heightField,'3D');assert.equal(s.layers[0].height,4);assert.equal(normalize(null).layers[0].heightField,'');
+ const props={'3D':8.25,Z:382};assert.equal(attributeHeight(props,'3D'),8.25);assert.deepEqual(props,{'3D':8.25,Z:382});
+ for(const [value,expected] of [[0,0],['2,75',2.75],['4.5',4.5],[null,null],['',null],[-3,null],[false,null],['abc',null],[Infinity,null]])assert.equal(attributeHeight({'3D':value},'3D'),expected as number|null);
+ assert.equal(attributeHeight({},'3D'),null);assert.equal(attributeHeight(props,''),null);
+});
