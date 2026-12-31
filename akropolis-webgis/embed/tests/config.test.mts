@@ -3,6 +3,7 @@ import {normalize,defaultSettings,initialDocument,isNpoint,safeUrl} from '../../
 import {isValidData} from '../../../next-app/app/Akrolis3D/layers.ts';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import type {FeatureCollection,Polygon,MultiPolygon} from 'geojson';
 test('8 burimet origjinale dhe 51 objekte',()=>{
  const s=normalize(null);assert.equal(s.layers.length,8);
  let count=0;
@@ -78,7 +79,7 @@ test('Tabela e çaktivizuar fsheh atributet edhe në identifikim',async()=>{
 test('Pamja 3D zëvendëson vetëm strukturat me modele të dukshme',async()=>{
  const {presentationMode}=await import('../lib/presentation');
  for(const args of [[false,true,true,true,true],[true,false,true,true,true],[true,true,false,false,false],[true,true,true,false,true]] as const){
-  assert.deepEqual(presentationMode(...args),{flat:1,volume:false});
+  assert.deepEqual(presentationMode(args[0],args[1],args[2],args[3],args[4]),{flat:1,volume:false});
  }
  assert.deepEqual(presentationMode(true,true,false,false,true),{flat:0,volume:true});
  assert.deepEqual(presentationMode(true,true,true,true,true),{flat:0,volume:false});
@@ -112,7 +113,7 @@ test('Gjurmët origjinale të mureve prodhojnë sipërfaqe të plota të çative
  const {worldPixel}=await import('../lib/footprint-relief');
  let count=0;
  for(const id of ['380ecb396594cd4557cc','888125dd745426921fbd']){
-  const d=JSON.parse(readFileSync(new URL('../../../next-app/public/akrolis3d-app/data/'+id+'.json',import.meta.url),'utf8'));
+  const d:FeatureCollection<Polygon|MultiPolygon>=JSON.parse(readFileSync(new URL('../../../next-app/public/akrolis3d-app/data/'+id+'.json',import.meta.url),'utf8'));
   for(const f of d.features){
    const polygons=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
    for(const polygon of polygons){
@@ -139,4 +140,10 @@ test('Materiali PBR i murit ruan parazgjedhjet dhe hartat e pavarura',async()=>{
  assert.deepEqual(materialSources(models[4],assets),{albedo:assets[0].url,normal:assets[1].url,roughness:assets[2].url});
  assert.equal(models[4].normalStrength,2);assert.equal(models[4].roughness,0);
  assert.deepEqual(materialSources({...models[0],textureKey:'a'},assets),{albedo:assets[0].url,normal:undefined,roughness:undefined});
+});
+
+test('Opaciteti i simboleve ruan 0 dhe vlerat numerike të vlefshme',async()=>{
+ const {symbolOpacity}=await import('../lib/symbology');
+ for(const value of [0,.35,1])assert.equal(symbolOpacity(value),value);
+ for(const value of [undefined,null,{},'0.5',NaN,Infinity,-1,2])assert.equal(symbolOpacity(value),1);
 });
