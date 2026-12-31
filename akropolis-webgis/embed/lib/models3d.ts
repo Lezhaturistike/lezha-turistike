@@ -7,13 +7,28 @@ import {compatibleModel,withDimensions,type ModelTemplate} from '../../../next-a
 import type {Settings,LayerData} from './layers';
 import {sampleElevation} from './terrain';
 import {wallPrism} from './wall-prism';
+import {materialSources} from './wall-material';
 const origin=MercatorCoordinate.fromLngLat([19.6616,41.7787]),unit=origin.meterInMercatorCoordinateUnits();
 const transform=new THREE.Matrix4().makeTranslation(origin.x,origin.y,0).multiply(new THREE.Matrix4().makeScale(unit,-unit,unit)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
 function xy(p:Position){const v=MercatorCoordinate.fromLngLat([p[0],p[1]]);return new THREE.Vector3((v.x-origin.x)/unit,0,(v.y-origin.y)/unit);}
 function points(g:Geometry):Position[]{if(g.type==='Point')return [g.coordinates];if(g.type==='MultiPoint')return g.coordinates;if(g.type==='Polygon'||g.type==='MultiPolygon')return [centroid(feature(g)).geometry.coordinates];return [];}
 function paths(g:Geometry):Position[][]{switch(g.type){case 'LineString':return [g.coordinates];case 'MultiLineString':return g.coordinates;default:return [];}}
 function stone(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d')!;x.fillStyle='#55504b';x.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let k=-1;k<5;k++){let a=145+(r*17+k*13+200)%45;x.fillStyle='rgb('+a+','+(a-12)+','+(a-25)+')';x.fillRect(k*32+(r%2)*16+1,r*16+1,30,14);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-async function material(t:ModelTemplate,s:Settings){let map:THREE.Texture|undefined;const a=s.assets.find(a=>a.key===t.textureKey&&a.kind==='texture');if(a)map=await new THREE.TextureLoader().setCrossOrigin('anonymous').loadAsync(a.url);else if(t.material==='stone')map=stone();if(map){map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(t.textureScale,t.textureScale);map.colorSpace=THREE.SRGBColorSpace;}return new THREE.MeshStandardMaterial({color:t.color,map,transparent:t.opacity<100,opacity:t.opacity/100,roughness:.9,side:THREE.DoubleSide});}
+async function material(t:ModelTemplate,s:Settings){
+ const sources=materialSources(t,s.assets),loader=new THREE.TextureLoader().setCrossOrigin('anonymous');
+ const load=async(url:string|undefined,colorSpace:string)=>{
+  if(!url)return undefined;
+  try{const tex=await loader.loadAsync(url);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(t.textureScale,t.textureScale);tex.colorSpace=colorSpace;tex.anisotropy=4;return tex;}
+  catch{return undefined;}
+ };
+ const [albedo,normal,roughness]=await Promise.all([load(sources.albedo,THREE.SRGBColorSpace),load(sources.normal,THREE.NoColorSpace),load(sources.roughness,THREE.NoColorSpace)]);
+ let map=albedo;
+ if(!map&&t.material==='stone'){map=stone();map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(t.textureScale,t.textureScale);}
+ // A normal map must match the visible albedo; don't use it when loading the requested image failed.
+ if(!albedo&&sources.albedo){normal?.dispose();roughness?.dispose();}
+ const matched=!sources.albedo||!!albedo;
+ return new THREE.MeshStandardMaterial({color:t.color,map,normalMap:matched?normal:null,normalScale:new THREE.Vector2(t.normalStrength,t.normalStrength),roughnessMap:matched?roughness:null,roughness:t.roughness,metalness:0,transparent:t.opacity<100,opacity:t.opacity/100,side:THREE.DoubleSide});
+}
 function box(w:number,h:number,d:number,mat:THREE.Material){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);}
 function tower(t:ModelTemplate,mat:THREE.Material){
  const g=new THREE.Group(),n=t.shape==='square'?4:t.shape==='hex'?6:32,phase=t.shape==='square'?Math.PI/4:0,rx=t.width/2,rz=t.depth/2;
@@ -49,3 +64,4 @@ export function installModels(m:GLMap,s:Settings,data:Record<string,{data:LayerD
  m.on('render',draw);m.triggerRepaint();onStatus(jobs.length?'Duke ngarkuar modelet…':'');void Promise.all(jobs).then(()=>{if(active){for(const [key,g] of groups)if(g.total>0&&g.done===g.total){if(key.startsWith('layer:'))coverage.layers.push(key.slice(6));else coverage.placements.push(key.slice(10));}onCoverage(coverage);onStatus(count+' elemente 3D'+(errors?' · '+errors+' nuk u ngarkuan':''));m.triggerRepaint();}});
  return()=>{active=false;m.off('render',draw);dispose(scene);for(const mat of materials)mat.dispose();renderer?.dispose();overlay?.remove();};
 }
+

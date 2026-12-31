@@ -31,7 +31,8 @@ export const modelLibraryField=defineField({name:'modelLibrary',title:'Bibliotek
  b('battlements','Frëngji ilustruese',true),select('roof','Çatia',opts([['none','Pa çati'],['flat','E sheshtë'],['cone','Konike']]),'none'),
  select('material','Materiali procedural',opts([['stone','Gur ilustrues'],['plain','Ngjyrë e thjeshtë']]),'stone'),
  defineField({name:'color',title:'Ngjyra / toni',type:'string',initialValue:'#c7b39a',components:{input:ColorInput},validation:r=>r.regex(/^#[0-9a-fA-F]{6}$/)}),
- link('textureKey','Tekstura e materialit'),n('textureScale','Përsëritja e teksturës (faktor)',2,.1,30),n('opacity','Opaciteti (%)',100,0,100)
+ defineField({name:'stoneFinish',title:'Pamja e gurit pa teksturë të ngarkuar',type:'string',options:{list:opts([['realistic','Gur gëlqeror realist (PBR)'],['legacy','Gur i thjeshtë (stili i mëparshëm)']])},hidden:({parent})=>parent?.kind==='import',description:'Pa zgjedhje, muret procedurale përdorin gurin realist. Për të mbajtur konturin e poligonit zgjidh Mur procedural, jo GLB.'}),
+ link('textureKey','Tekstura e ngjyrës (Albedo)'),link('normalTextureKey','Tekstura e relievit (Normal Map)'),link('roughnessTextureKey','Tekstura e ashpërsisë (Roughness Map)'),n('normalStrength','Intensiteti i relievit',.85,0,2),n('roughness','Ashpërsia e materialit',.9,0,1),n('textureScale','Përsëritja e teksturës (faktor)',2,.1,30),n('opacity','Opaciteti (%)',100,0,100)
  ],preview:{select:{title:'name',subtitle:'kind'}}})
 ]});
 export const placementsField=defineField({name:'placements',title:'Vendosja e objekteve individuale',type:'array',group:'placements',description:'Koordinatat WGS84 (longitude, latitude). Për DEM lokal vendosi brenda zonës së mbulimit. Modelet e reja janë hipotetike derisa të dokumentohen.',validation:r=>r.max(150),of:[
@@ -44,4 +45,5 @@ export const placementsField=defineField({name:'placements',title:'Vendosja e ob
  b('enabled','Aktivizo objektin',true),b('show2d','Shfaq shenjën në 2D',true),b('show3d','Shfaq modelin në 3D',true)
  ],preview:{select:{title:'name',subtitle:'status'}}})
 ]});
+
 
