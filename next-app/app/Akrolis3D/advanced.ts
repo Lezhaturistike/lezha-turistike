@@ -1,7 +1,7 @@
 export type AssetKind='icon'|'texture'|'model';
 export type ArtAsset={key:string;name:string;kind:AssetKind;url:string};
 export type ModelKind='tower'|'wall'|'import';
-export type ModelTemplate={key:string;name:string;kind:ModelKind;shape:'round'|'square'|'hex';roof:'none'|'flat'|'cone';height:number;width:number;depth:number;thickness:number;battlements:boolean;material:'stone'|'plain';color:string;opacity:number;textureKey:string;textureScale:number;assetKey:string};
+export type ModelTemplate={key:string;name:string;kind:ModelKind;shape:'round'|'square'|'hex';roof:'none'|'flat'|'cone';height:number;width:number;depth:number;thickness:number;battlements:boolean;material:'stone'|'plain';color:string;opacity:number;textureKey:string;textureScale:number;stoneFinish:'realistic'|'legacy';normalTextureKey:string;roughnessTextureKey:string;normalStrength:number;roughness:number;assetKey:string};
 export type Placement={key:string;name:string;description:string;modelKey:string;longitude:number;latitude:number;rotation:number;scale:number;altitudeMode:'terrain'|'absolute';altitude:number;show2d:boolean;show3d:boolean;enabled:boolean;status:'documented'|'hypothetical';height?:number;width?:number;depth?:number};
 export type AdvancedStyle={pointStyle:'circle'|'square'|'triangle'|'diamond'|'tower'|'image';pointIconKey:string;pointSize:number;pointRotation:number;pointRotationField:string;lineStyle:'legacy'|'solid'|'dash'|'dot'|'dashdot'|'double'|'symbol';lineGap:number;lineSymbolKey:string;lineSymbolSpacing:number;fillTextureKey:string;fillTextureSize:number;modelKey:string;modelRotation:number;modelHeightField:string;modelScale:number};
 export const defaultAdvanced:AdvancedStyle={pointStyle:'circle',pointIconKey:'',pointSize:24,pointRotation:0,pointRotationField:'',lineStyle:'legacy',lineGap:4,lineSymbolKey:'',lineSymbolSpacing:45,fillTextureKey:'',fillTextureSize:64,modelKey:'',modelRotation:0,modelHeightField:'',modelScale:1};
@@ -29,7 +29,7 @@ export function normalizeAssets(v:unknown):ArtAsset[]{
 }
 export function normalizeModels(v:unknown):ModelTemplate[]{
  const out:ModelTemplate[]=[],seen=new Set<string>();
- for(const value of Array.isArray(v)?v.slice(0,100):[]){const r=obj(value),k=key(r._key);if(!k||seen.has(k))continue;seen.add(k);out.push({key:k,name:str(r.name)||k,kind:one(r.kind,['tower','wall','import'],'tower'),shape:one(r.shape,['round','square','hex'],'round'),roof:one(r.roof,['none','flat','cone'],'none'),height:num(r.height,6,.2,150),width:num(r.width,6,.2,200),depth:num(r.depth,6,.2,200),thickness:num(r.thickness,.6,.05,10),battlements:bool(r.battlements,true),material:one(r.material,['stone','plain'],'stone'),color:hex(r.color,'#c7b39a'),opacity:num(r.opacity,100,0,100),textureKey:key(r.textureKey),textureScale:num(r.textureScale,2,.1,30),assetKey:key(r.assetKey)});}return out;
+ for(const value of Array.isArray(v)?v.slice(0,100):[]){const r=obj(value),k=key(r._key);if(!k||seen.has(k))continue;seen.add(k);out.push({key:k,name:str(r.name)||k,kind:one(r.kind,['tower','wall','import'],'tower'),shape:one(r.shape,['round','square','hex'],'round'),roof:one(r.roof,['none','flat','cone'],'none'),height:num(r.height,6,.2,150),width:num(r.width,6,.2,200),depth:num(r.depth,6,.2,200),thickness:num(r.thickness,.6,.05,10),battlements:bool(r.battlements,true),material:one(r.material,['stone','plain'],'stone'),color:hex(r.color,'#c7b39a'),opacity:num(r.opacity,100,0,100),textureKey:key(r.textureKey),textureScale:num(r.textureScale,2,.1,30),stoneFinish:one(r.stoneFinish,['realistic','legacy'],r.kind==='wall'?'realistic':'legacy'),normalTextureKey:key(r.normalTextureKey),roughnessTextureKey:key(r.roughnessTextureKey),normalStrength:num(r.normalStrength,.85,0,2),roughness:num(r.roughness,.9,0,1),assetKey:key(r.assetKey)});}return out;
 }
 export function normalizePlacements(v:unknown):Placement[]{
  const out:Placement[]=[],seen=new Set<string>();
@@ -45,3 +45,4 @@ export function compatibleModel(kind:string,model:ModelTemplate|undefined):boole
  if(!model)return false;
  return model.kind==='wall'?['Polygon','MultiPolygon','LineString','MultiLineString'].includes(kind):['Point','MultiPoint','Polygon','MultiPolygon'].includes(kind);
 }
+

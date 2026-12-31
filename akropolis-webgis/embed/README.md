@@ -17,3 +17,7 @@ URL: /Akrolis3D. Next.js e hap aplikacionin në një iframe same-origin në të 
 Në Studio, në Bibliotekën 2D/3D ngarko simbole, tekstura ose GLB/GLTF me burime të integruara dhe krijo modele. Në shtresë zgjidh stilin, modelin, orientimin dhe fushën e lartësisë. Pozicionet individuale përdorin WGS84, modelin, përmasat, orientimin, DEM/absolute; publiko dhe rifresko hartën. Preview përdor dokumentin e veçantë akrolis3d-advanced-preview. Modelet janë ilustruese, jo rindërtime të verifikuara.
 
 GLB/GLTF deri 50 MB, pa URI të jashtme; DRACO, KTX2, Meshopt nuk mbështeten. Muret ndjekin deri 500 segmente; deri 150 pozicione individuale. Modelet renderohen në canvas transparent të sinkronizuar me kamerën, ndaj mbulimi nga pengesat e terrenit nuk garantohet. Lartësitë varen nga rezolucioni DEM.
+
+
+## Materiali realist i mureve poligonale (PBR)
+Në administrim, Biblioteka → modeli i murit → Lloji: Mur procedural. Konturi i Polygon/MultiPolygon ruhet i plotë, me sipërfaqen e sipërme të mbyllur dhe përshtatjen ekzistuese me DEM. Pa teksturë të ngarkuar përdoret automatikisht guri gëlqeror origjinal me Albedo, Normal dhe Roughness; stili i mëparshëm mund të zgjidhet. Shkalla e teksturës rregullon përsëritjen; ngjyra është toni i materialit. Për material tjetër ngarko hartat përkatëse si asete të llojit Texture dhe zgjidhi në model. Harta Normal dhe Roughness duhet t'i përputhen imazhit Albedo. Modelet GLB mbeten për objekte individuale; mos përdor një segment GLB për një mur që duhet të ndjekë poligonin.

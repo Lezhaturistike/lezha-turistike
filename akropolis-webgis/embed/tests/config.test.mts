@@ -128,3 +128,15 @@ test('Gjurmët origjinale të mureve prodhojnë sipërfaqe të plota të çative
  }
  assert.ok(count>0);console.log('Gjurmë reale muri me çati solide:',count);
 });
+
+test('Materiali PBR i murit ruan parazgjedhjet dhe hartat e pavarura',async()=>{
+ const {normalizeModels,normalizeAssets}=await import('../../../next-app/app/Akrolis3D/advanced');
+ const {materialSources,stonePbr}=await import('../lib/wall-material');
+ const models=normalizeModels([{_key:'wall',kind:'wall'},{_key:'tower',kind:'tower'},{_key:'plain',kind:'wall',material:'plain'},{_key:'legacy',kind:'wall',stoneFinish:'legacy'},{_key:'custom',kind:'wall',textureKey:'a',normalTextureKey:'n',roughnessTextureKey:'r',normalStrength:9,roughness:-1}]);
+ assert.deepEqual(materialSources(models[0],[]),stonePbr);
+ for(const m of models.slice(1,4))assert.deepEqual(materialSources(m,[]),{albedo:undefined,normal:undefined,roughness:undefined});
+ const assets=normalizeAssets(['a','n','r'].map(_key=>({_key,kind:'texture',url:'https://cdn.sanity.io/files/ko1ud3ml/production/'+_key+'.png'})));
+ assert.deepEqual(materialSources(models[4],assets),{albedo:assets[0].url,normal:assets[1].url,roughness:assets[2].url});
+ assert.equal(models[4].normalStrength,2);assert.equal(models[4].roughness,0);
+ assert.deepEqual(materialSources({...models[0],textureKey:'a'},assets),{albedo:assets[0].url,normal:undefined,roughness:undefined});
+});
